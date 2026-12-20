@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SNS動画メーカー</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<header><img src="icon.png" width="36" alt="">SNS動画メーカー <small id="saved" role="status"></small></header>
+<nav></nav>
+<main>
+<section>
+<h1>ダッシュボード</h1>
+<article class="hero">
+<div id="month"></div><strong id="total"></strong>
+<div>月間目標　¥100,000</div>
+<progress max="100000"></progress><div id="ratio"></div>
+</article>
+<div class="stats"></div>
+<h2>動画をつくる</h2>
+<div class="themes"></div>
+<h2>最近の動画</h2><div id="recent"></div>
+<p>Safariの共有メニューから「ホーム画面に追加」で起動できます。入力内容はこのブラウザ内に保存されます。サイトデータの削除で消えるため、大切な内容は別途控えてください。</p>
+</section>
+<section hidden>
+<h1>動画制作</h1>
+<div class="grid">
+<article>
+<label>動画ジャンル<select id="genre"><option>暮らし</option><option>美容</option><option>ガジェット</option><option>ファッション</option><option>食品</option><option>その他</option></select></label>
+<label>テーマ・商品名<input id="topic" placeholder="例：デスク周りの便利グッズ"></label>
+<div class="pair"><label>長さ<select id="seconds"><option value="15">15秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label>
+<label>背景<select id="design"></select></label></div>
+<details><summary>ChatGPTで台本を作る</summary>
+<p>テーマを入力し、下の指示をChatGPTに貼り付けます。回答を確認して台本欄へ貼り付けてください。</p>
+<textarea id="prompt" readonly></textarea><button id="copyPrompt">指示をコピー</button></details>
+<label>台本・字幕<textarea id="script" rows="5"></textarea></label>
+<p>1行が1シーン。時間は均等配分、各行48文字以内。例文は編集できます。</p>
+<button id="speak">読み上げ試聴</button>
+<label>合成音声を追加（任意）<input id="audio" type="file" accept="audio/*"></label>
+<p>試聴音声は録音されません。商用利用できる音声ファイルを選ぶと先頭から動画の長さまで合成します。再起動後は再選択してください。</p>
+</article>
+<article class="center">
+<canvas width="720" height="1280"></canvas>
+<p id="time"></p>
+<button id="play">▶ 再生</button> <button id="record" class="primary">動画を書き出す</button>
+<p id="message" role="status"></p>
+<div id="result" hidden><video playsinline controls></video><br><a id="download">動画を保存</a> <button id="share">共有</button></div>
+<p>書き出し中はこの画面を開いたままにしてください。非対応・失敗時は字幕をコピーし、SNSの編集画面で背景・字幕・読み上げを追加してください。</p>
+<button id="copyScript">字幕をコピー</button> <button id="next">投稿準備へ →</button>
+</article></div>
+</section>
+<section hidden>
+<h1>投稿管理</h1>
+<article>
+<label>動画<select id="project"></select></label>
+<label>アフィリエイトリンク（動画別）<input type="url" id="url" placeholder="https://"></label>
+<button id="copyLink">リンクをコピー</button>
+<label>投稿先<select id="platform"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label>
+<label>投稿文（先頭に「広告｜PR」を自動付与）<textarea id="caption"></textarea></label>
+<label>ハッシュタグ<input id="tags" placeholder="#便利グッズ"></label>
+<p>リンクは別途コピーし、各SNSの規約に沿って掲載してください。</p>
+<label><input type="checkbox" id="ad"> 広告表記とSNSの広告設定を確認した</label>
+<label><input type="checkbox" id="rights"> 素材・音声の著作権と商用利用条件を確認した</label>
+<textarea readonly id="post"></textarea>
+<button class="primary" id="copyPost" disabled>投稿文とタグをコピー</button>
+</article></section>
+<section hidden>
+<h1>実績記録</h1>
+<article><p>各サービスで確認した増加分を入力してください。同じ日の記録も加算されます。</p>
+<form><label>日付<input required type="date" id="day"></label>
+<label>動画<select id="target"></select></label>
+<label>投稿先<select id="network"></select></label>
+<div class="pair"><label>再生数<input type="number" min="0" inputmode="numeric" id="views"></label>
+<label>クリック数<input type="number" min="0" inputmode="numeric" id="clicks"></label></div>
+<label>収益（円）<input type="number" min="0" inputmode="numeric" id="income"></label>
+<button class="primary">実績を追加</button></form></article>
+<h2>記録一覧</h2><div id="history"></div>
+</section>
+</main><div id="toast" role="status" hidden></div>
+<script src="app.js"></script><script src="movie.js"></script></html>

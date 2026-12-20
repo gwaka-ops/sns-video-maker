@@ -1,0 +1,189 @@
+const canvas=one('.center canvas'), ctx=canvas.getContext('2d')
+const palettes=[
+  ['#352454','#f27573','#ffbc71','#fff3b8','#562951'],
+  ['#100f3b','#6552c2','#dfa2ff','#ffe4ff','#291859'],
+  ['#022442','#00878f','#83f2cd','#ceffdf','#003652']]
+function landscape(c,i,wide=false){
+  const w=c.canvas.width,h=c.canvas.height
+  const [top,mid,end,sun,base]=palettes[i]
+  const sky=c.createLinearGradient(0,0,0,h*.72)
+  sky.addColorStop(0,top); sky.addColorStop(.72,mid); sky.addColorStop(1,end)
+  c.fillStyle=sky
+  c.fillRect(0,0,w,h)
+  c.fillStyle=sun
+  for(let n=0;n<140;n++) c.fillRect(w*(.5+.5*Math.sin(n*42)),h*.55*(n*37%141)/141,2+n%4,2+n%4)
+  const x=w*(wide?.76:.55),y=h*(wide?.42:.36),r=h*(wide?.19:.14)
+  c.shadowColor=end;c.shadowBlur=60
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+  c.shadowBlur=0
+  if(i===1){
+    c.strokeStyle=sun;c.lineWidth=4
+    for(let n=1;n<5;n++){
+      c.beginPath();c.ellipse(x,y,r*(1+n*.48),r*.31*n,-.45,0,Math.PI*2);c.stroke()
+    }
+  }
+  for(let n=0;n<6;n++){
+    c.fillStyle=base
+    c.globalAlpha=.32+n*.11
+    c.beginPath();c.moveTo(0,h)
+    for(let j=0;j<=w;j+=2){
+      const t=j/w*9+n*2
+      const noise=i===0?.016*Math.sin(t*8)+.006*Math.cos(t*24):0
+      c.lineTo(j,h*(.54+n*.077+.075*Math.cos(t)+.023*Math.sin(3*t)+noise))
+    }
+    c.lineTo(w,h);c.fill()
+  }
+  c.globalAlpha=1
+  if(wide){
+    const shade=c.createLinearGradient(0,0,w,0)
+    shade.addColorStop(0,'#103d36');shade.addColorStop(.46,'#103d36ed');shade.addColorStop(1,'#103d3600')
+    c.fillStyle=shade;c.fillRect(0,0,w,h)
+  }
+}
+const banner=el('canvas')
+banner.width=1600;banner.height=460
+landscape(banner.getContext('2d'),2,true)
+one('.hero').style.backgroundImage='url('+banner.toDataURL()+')'
+const backgrounds=designs.map((name,i)=>{
+  $('design').add(new Option(name,i))
+  const b=el('button'),art=el('canvas')
+  art.width=720;art.height=1280
+  landscape(art.getContext('2d'),i)
+  b.append(art,el('span',name))
+  b.onclick=()=>{db.items.push(fresh(i));select(db.items.length-1);show(1)}
+  one('.themes').append(b)
+  return art
+})
+const lines=()=>current().script.split('\n').map(s=>s.trim()).filter(Boolean)
+function draw(t){
+  const p=current(),parts=lines(),f=Math.min(t/p.seconds,1)
+  const zoom=1+.09*f
+  ctx.drawImage(backgrounds[p.design],-360*(zoom-1),-640*(zoom-1),720*zoom,1280*zoom)
+  ctx.fillStyle='#06112440';ctx.fillRect(0,0,720,1280)
+  ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px sans-serif'
+  ctx.shadowColor='#101326';ctx.shadowBlur=12
+  ctx.fillText('広告 ｜ PR',130,116)
+  const index=Math.max(0,Math.min(parts.length-1,Math.floor(f*parts.length)))
+  const chars=Array.from(parts[index]||'').slice(0,48)
+  ctx.font='bold 48px sans-serif'
+  const rows=Math.ceil(chars.length/12)
+  for(let j=0;j<rows;j++){
+    const s=chars.slice(j*12,j*12+12).join('')
+    const y=645+(j-(rows-1)/2)*73
+    ctx.lineWidth=6;ctx.strokeStyle='#14152790'
+    ctx.strokeText(s,350,y,565);ctx.fillText(s,350,y,565)
+  }
+  ctx.shadowBlur=0
+  ctx.fillRect(52,1090,610*f,6)
+  $('time').textContent=Math.floor(t)+' / '+p.seconds+' 秒　・　9:16'
+}
+let frame,recording=false,output,file,context,source,recorder,stream,failed
+function stop(){
+  cancelAnimationFrame(frame)
+  frame=null
+  if(source){source.stop();source=null}
+  if(context){context.close();context=null}
+  window.speechSynthesis?.cancel()
+  $('play').textContent='▶ 再生'
+}
+function resetMovie(){
+  if(output) URL.revokeObjectURL(output)
+  $('result').hidden=true
+  one('video').removeAttribute('src')
+  one('video').load()
+  $('message').textContent=''
+}
+function finish(error){
+  stop()
+  stream?.getTracks().forEach(track=>track.stop())
+  stream=null
+  recording=false
+  document.querySelectorAll('section:nth-child(2) input,section:nth-child(2) textarea,section:nth-child(2) select,section:nth-child(2) button').forEach(b=>b.disabled=false)
+  $('message').textContent=error||'保存前に動画と音声を確認してください。'
+  draw(0)
+}
+async function start(exporting){
+  if(recording) return
+  if(frame){stop();draw(0);if(!exporting)return}
+  const parts=lines(),duration=Number(current().seconds)
+  if(!parts.length||parts.some(s=>Array.from(s).length>48))
+    return notify('台本を1行1〜48文字で入力してください')
+  stop()
+  resetMovie()
+  failed=false
+  recording=exporting
+  const audio=$('audio').files[0]
+  try{
+    if(exporting){
+      document.querySelectorAll('section:nth-child(2) input,section:nth-child(2) textarea,section:nth-child(2) select,section:nth-child(2) button').forEach(b=>b.disabled=true)
+      if(!canvas.captureStream||!window.MediaRecorder) throw Error('この環境では動画を書き出せません。')
+      stream=canvas.captureStream(24)
+    }
+    if(audio){
+      const ac=context=new AudioContext()
+      await ac.resume()
+      const buffer=await ac.decodeAudioData(await audio.arrayBuffer())
+      if(context!==ac)return
+      source=ac.createBufferSource()
+      source.buffer=buffer
+      const dest=exporting?ac.createMediaStreamDestination():ac.destination
+      source.connect(dest)
+      if(exporting) stream.addTrack(dest.stream.getAudioTracks()[0])
+    }
+    if(exporting){
+      const mimeType=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+      if(!mimeType) throw Error('対応する録画形式がありません。')
+      const chunks=[]
+      recorder=new MediaRecorder(stream,{mimeType})
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+      recorder.onerror=()=>{failed=true}
+      recorder.onstop=()=>{
+        if(failed||!chunks.length)return finish('録画に失敗しました。画面を開いたまま再試行してください。')
+        const name='sns-'+Date.now()+'.'+mimeType.split('/')[1]
+        file=new File(chunks,name,{type:mimeType})
+        output=URL.createObjectURL(file)
+        one('video').src=$('download').href=output
+        $('download').download=name
+        $('download').textContent=name.split('.')[1].toUpperCase()+'を保存'
+        $('share').hidden=!navigator.canShare?.({files:[file]})
+        $('result').hidden=false
+        finish()
+      }
+      recorder.start()
+      $('message').textContent='書き出し中…'
+    }else $('play').textContent='停止'
+    source?.start()
+    const begin=performance.now()
+    let previous=-1
+    function tick(){
+      const t=(performance.now()-begin)/1000
+      if(t-previous>=1/24){draw(Math.min(duration,t));previous=t}
+      if(t<duration) frame=requestAnimationFrame(tick)
+      else if(exporting) recorder.stop()
+      else stop()
+    }
+    tick()
+  }catch(e){ finish(audio?'音声の読み込みまたは合成に失敗しました。音声なしでもお試しください。':e.message) }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&recording&&recorder?.state==='recording'){
+    failed=true;cancelAnimationFrame(frame);recorder.stop()
+  }
+})
+$('audio').onchange=()=>{stop();resetMovie();draw(0);uncheck()}
+$('play').onclick=()=>start(false)
+$('record').onclick=()=>start(true)
+$('share').onclick=async()=>{
+  try{await navigator.share({files:[file]})}
+  catch{notify('共有を中止しました。保存も利用できます')}
+}
+$('speak').onclick=()=>{
+  stop()
+  if(!window.speechSynthesis)return notify('読み上げ非対応です')
+  const u=new SpeechSynthesisUtterance(lines().join('。'))
+  u.lang='ja-JP'
+  u.onerror=()=>notify('読み上げができませんでした')
+  speechSynthesis.speak(u)
+}
+select(db.index)
+show(0)
