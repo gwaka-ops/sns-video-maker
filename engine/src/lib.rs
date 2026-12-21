@@ -1,0 +1,57 @@
+// Single Web Worker, one synthesizer per WebAssembly instance.
+use jbonsai::{model::{load_htsvoice_from_bytes, VoiceSet}, Condition, Engine};
+use jpreprocess::{kind::JPreprocessDictionaryKind, JPreprocess, SystemDictionaryConfig};
+use std::{cell::RefCell, sync::Arc};
+
+type Reader = Box<dyn Fn(&str, f64) -> Option<Vec<f64>>>;
+thread_local! {
+    static INPUT: RefCell<Vec<u8>> = RefCell::new(Vec::new());
+    static OUTPUT: RefCell<Vec<f32>> = RefCell::new(Vec::new());
+    static READER: RefCell<Option<Reader>> = RefCell::new(None);
+}
+
+#[no_mangle]
+pub extern "C" fn input(len: usize) -> *mut u8 {
+    INPUT.with_borrow_mut(|v| {
+        v.resize(len, 0);
+        v.as_mut_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn init() {
+    let dict = SystemDictionaryConfig::Bundled(JPreprocessDictionaryKind::NaistJdic)
+        .load().unwrap();
+    let processor = JPreprocess::with_dictionaries(dict, None);
+    let voice = INPUT.with_borrow(|bytes| load_htsvoice_from_bytes(bytes).unwrap());
+    let voices = VoiceSet::new(vec![Arc::new(voice)]).unwrap();
+    READER.with_borrow_mut(|reader| {
+        *reader = Some(Box::new(move |text, speed| {
+            let labels: Vec<String> = processor.extract_fullcontext(text).ok()?
+                .into_iter().map(|label| label.to_string()).collect();
+            let mut condition = Condition::default();
+            condition.load_model(&voices).ok()?;
+            condition.set_speed(speed);
+            Engine::new(voices.clone(), condition).synthesize(labels).ok()
+        }));
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn speak(speed: f64) -> usize {
+    let samples = INPUT.with_borrow(|bytes| {
+        READER.with_borrow(|reader| reader.as_ref()?(std::str::from_utf8(bytes).ok()?, speed))
+    });
+    OUTPUT.with_borrow_mut(|out| {
+        out.clear();
+        if let Some(wave) = samples {
+            out.extend(wave.into_iter().map(|x| x as f32));
+        }
+        out.len()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn output() -> *const f32 {
+    OUTPUT.with_borrow(|out| out.as_ptr())
+}

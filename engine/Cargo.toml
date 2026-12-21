@@ -1,0 +1,12 @@
+[package]
+name = "narrator"
+edition = "2021"
+version = "0.1.0"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+jbonsai = { version = "=0.4.1", default-features = false, features = ["htsvoice"] }
+jpreprocess = { version = "=0.15.0", default-features = false, features = ["naist-jdic"] }
+[profile.release]
+opt-level = 3
+strip = true

@@ -1,0 +1,18 @@
+日本語ナレーション（HTS統計的音声合成）
+
+女性：tohoku-f01-neutral © 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University.
+https://github.com/icn-lab/htsvoice-tohoku-f01
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+原文 female.txt
+
+男性：NIT ATR503 M001 © 2003–2012 Nagoya Institute of Technology, Department of Computer Science
+https://hts.sp.nitech.ac.jp/
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+原文 male.txt
+
+モデルはそのまま使用。生成した音声には速度・音量の調整と無音部分の短縮を行います。
+投稿文に追加されるクレジットを残し、加工した場合は変更内容も記載してください。
+各大学が商品を推奨していると誤認される利用は避けてください。
+
+合成エンジン：JPreprocess / NAIST-jdic / jbonsai
+依存ライブラリのライセンスは licenses.txt を参照してください。
