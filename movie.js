@@ -80,6 +80,8 @@ function stop(){
   if(context){context.close();context=null}
   window.speechSynthesis?.cancel()
   $('play').textContent='▶ 再生'
+  $('audition').textContent='▶ 声だけ試聴'
+  $('listenStatus').textContent=''
 }
 function resetMovie(){
   if (!$('wav').hidden) {
@@ -117,7 +119,24 @@ function offerWav(pcm){
 }
 
 let cachedVoice, cancelGeneration
+const tones={happy:[105,1,120],calm:[90,-1,85],female:[100,0,110],male:[100,0,110]}
+function preset(){
+  const values=tones[current().voice]
+  if(!values)return
+  for(const [i,id] of ['rate','pitch','emphasis'].entries()){
+    current()[id]=$(id).value=String(values[i])
+  }
+}
+$('resetTone').onclick=()=>{
+  preset()
+  $('rate').oninput()
+}
 function voiceHelp(){
+  $('tuning').hidden=!tones[current().voice]
+  $('rateText').value=(current().rate/100).toFixed(2)+'倍'
+  $('pitchText').value=(current().pitch>0?'+':'')+current().pitch+' 半音'
+  $('emphasisText').value=current().emphasis+'%'
+
   const mode=$('voice').value
   $('fileOptions').open=mode==='file'
   $('voiceHelp').textContent=credits[mode]
@@ -129,6 +148,7 @@ function changeVoice(){
   resetMovie()
   draw(0)
   current().voice=$('voice').value
+  preset()
   voiceHelp()
   uncheck()
   save()
@@ -139,12 +159,15 @@ $('audio').onchange=()=>{
   changeVoice()
 }
 function narrate(voice,parts,duration){
-  const key=JSON.stringify([voice,parts,duration])
+  const p=current()
+  const settings={rate:p.rate/100,pitch:Number(p.pitch),emphasis:p.emphasis/100}
+  const key=JSON.stringify([voice,parts,duration,settings])
+  if(voice==='calm')voice='female'
   if(cachedVoice?.key===key) return Promise.resolve(cachedVoice.pcm)
   if(parts.length>duration) throw Error('字幕を1秒に1行以下にしてください。')
   $('message').textContent='日本語辞書と音声を読み込み中…'
   return new Promise((resolve,reject)=>{
-    const worker=new Worker('narration-worker.js')
+    const worker=new Worker('narration-worker.js?v=2')
     function done(error,pcm){
       worker.terminate()
       cancelGeneration=null
@@ -158,7 +181,7 @@ function narrate(voice,parts,duration){
       if(data.progress) $('message').textContent='ナレーション生成中 '+data.progress
       else done(data.error,data.pcm)
     }
-    worker.postMessage({voice,parts,duration})
+    worker.postMessage({voice,parts,duration,settings})
   })
 }
 function lockEditor(locked){
@@ -178,7 +201,7 @@ function finish(error){
   $('message').textContent=error||'保存前に動画と音声を確認してください。'
   draw(0)
 }
-async function start(exporting){
+async function start(exporting,solo=false){
   if(recording) return
   if(frame){stop();draw(0);if(!exporting)return}
   const parts=lines(),duration=Number(current().seconds)
@@ -191,6 +214,7 @@ async function start(exporting){
   const audio=voice==='file' && $('audio').files[0]
   if(voice==='file'&&!audio) return notify('音声ファイルを選択してください')
   recording=true
+  if(solo)$('listenStatus').textContent='音声を準備中…'
   lockEditor(true)
   try{
     if(exporting && (!canvas.captureStream||!window.MediaRecorder))
@@ -216,7 +240,7 @@ async function start(exporting){
       $('message').textContent=''
       if(exporting) stream=canvas.captureStream(15)
       const dest=exporting?ac.createMediaStreamDestination():ac.destination
-      source=mix(ac,buffer,duration,dest)
+      source=mix(ac,buffer,duration,dest,solo)
       if(exporting) stream.addTrack(dest.stream.getAudioTracks()[0])
     }
     if(exporting){
@@ -245,6 +269,10 @@ async function start(exporting){
       recording=false
       lockEditor(false)
       $('play').textContent='停止'
+      if(solo){
+        $('audition').textContent='■ 試聴を停止'
+        $('listenStatus').textContent='試聴中（BGMなし）'
+      }
     }
     draw(0)
     source?.start()
@@ -265,13 +293,14 @@ async function start(exporting){
       else stop()
     }
     tick()
-  }catch(e){ finish(audio?'音声の読み込みまたは合成に失敗しました。音声なしでもお試しください。':e.message) }
+  }catch(e){ finish(audio?'音声の読み込みまたは合成に失敗しました。音声なしでもお試しください。':e.message); if(solo)$('listenStatus').textContent=$('message').textContent }
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&recording&&recorder?.state==='recording'){
     failed=true;cancelAnimationFrame(frame);recorder.stop()
   }
 })
+$('audition').onclick=()=>start(false,true)
 $('play').onclick=()=>start(false)
 $('record').onclick=()=>start(true)
 $('share').onclick=async()=>{

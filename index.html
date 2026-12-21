@@ -70,10 +70,20 @@
 <p>空欄で非表示。見出し・誘導文は表示専用です。</p></details>
 <label>動画の音声<select id="voice">
 <option value="none">ナレーションなし</option>
-<option value="female">日本語・女性（東北大）</option>
+<option value="happy">女性・明るく若々しい</option>
+<option value="calm">女性・落ち着いた</option>
+<option value="female">女性・標準</option>
 <option value="male">日本語・男性（名工大）</option>
 <option value="file">音声ファイル</option>
 </select></label>
+<div id="tuning" hidden>
+<label>話速　<output id="rateText"></output><input id="rate" type="range" min="80" max="130" step="5"></label>
+<label>音程　<output id="pitchText"></output><input id="pitch" type="range" min="-4" max="4" step="0.5"></label>
+<label>抑揚　<output id="emphasisText"></output><input id="emphasis" type="range" min="50" max="160" step="5"></label>
+<button class="primary" id="audition">▶ 声だけ試聴</button> <button id="resetTone">標準に戻す</button>
+<p>「、」で一呼吸、「。」で長めの間、「？」で語尾を上げます。字幕の尺に収まらない場合は自動で早めます。</p>
+<p id="listenStatus" role="status"></p>
+</div>
 <label>BGM<select id="music"><option value="off">なし</option><option value="sun">朝のステップ ／ 軽快</option><option value="night">夜のカフェ ／ 穏やか</option></select></label>
 <div class="pair levels"><label>ナレーション <output id="voiceLevel"></output><input type="range" id="speechVol"></label>
 <label>BGM <output id="musicLevel"></output><input type="range" id="musicVol"></label></div>
@@ -82,7 +92,7 @@
 <details id="fileOptions"><summary>音声ファイルを取り込む</summary>
 <label>商用利用可能な音声<input id="audio" type="file" accept="audio/*"></label>
 <p>先頭から動画の長さまで使用します。動画を開き直したら再選択してください。</p></details>
-<button id="speak">端末の読み上げ（試聴のみ）</button>
+<button id="speak">端末の声で台本確認（保存不可）</button>
 <p>端末の試聴音声は保存されません。自動ナレーションは「動画の音声」で選び、再生で確認できます。</p>
 <a href="engine/credits.txt" target="_blank" rel="noopener">音声の利用条件</a>
 </article>

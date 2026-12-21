@@ -1,6 +1,8 @@
-日本語ナレーション（HTS統計的音声合成）
+日本語ナレーションの利用条件
 
-女性：tohoku-f01-neutral © 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University.
+女性・明るく若々しい：tohoku-f01-happy
+女性・標準／落ち着いた：tohoku-f01-neutral
+© 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University.
 https://github.com/icn-lab/htsvoice-tohoku-f01
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 原文 female.txt
@@ -10,9 +12,12 @@ https://hts.sp.nitech.ac.jp/
 CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
 原文 male.txt
 
-モデルはそのまま使用。生成した音声には速度・音量の調整と無音部分の短縮を行います。
-投稿文に追加されるクレジットを残し、加工した場合は変更内容も記載してください。
-各大学が商品を推奨していると誤認される利用は避けてください。
+いずれも帰属表示の条件を守って商用利用できます。声の名称は演出の目安で、実際の年齢を示しません。
+モデルのデータは変更せず、合成時に音量・話速・音程・抑揚・間を調整します。
+投稿文の末尾に選択中のモデル名・帰属・出典・ライセンス・調整の表示を追加します。
+その部分を残し、追加の加工を行った場合はその内容も記載してください。
+クレジットが投稿先で切れていないか確認してください。大学や話者が商品を推奨しているような表示は避けてください。
+外部音声ファイルには適用されません。別途利用条件を確認し必要な表示を行ってください。
 
-合成エンジン：JPreprocess / NAIST-jdic / jbonsai
+合成エンジン：JPreprocess / NAIST-jdic / jbonsai（音高調整を追加）
 依存ライブラリのライセンスは licenses.txt を参照してください。

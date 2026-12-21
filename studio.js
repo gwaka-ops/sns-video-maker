@@ -157,7 +157,7 @@ function score(ac,style,duration){
   }
   return track
 }
-function mix(ac,voiceBuffer,duration,dest){
+function mix(ac,voiceBuffer,duration,dest,solo=false){
   const p=current()
   const tracks=[]
   function add(buffer,volume){
@@ -170,7 +170,7 @@ function mix(ac,voiceBuffer,duration,dest){
     tracks.push(player)
   }
   if(voiceBuffer)add(voiceBuffer,p.speechVol)
-  if(p.music!=='off')add(score(ac,p.music,duration),p.musicVol)
+  if(!solo&&p.music!=='off')add(score(ac,p.music,duration),p.musicVol)
   return {
     start(){
       const now=ac.currentTime
