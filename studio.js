@@ -5,8 +5,9 @@ function studioInfo(){
   $('voiceLevel').value=current().speechVol+'%'
   $('musicLevel').value=current().musicVol+'%'
   const count=products.get(current())?.length||0
-  $('photoInfo').textContent=(count?count+'枚を順に表示。':'')+'写真は端末内で処理します。ページを開き直すと再選択が必要です。'
-  $('clearPhotos').hidden=!count
+  $('photoInfo').textContent=(count?count+'枚を順に表示。':'')+'合計5枚まで。ページを開き直したら外部画像を再選択してください。'
+  if(current().assets?.length>count)$('photoInfo').textContent='前回の外部画像は未読み込みです。出典記録を確認して写真またはURLから再追加してください。'
+  $('clearPhotos').hidden=!count&&!current().assets?.length
 }
 function thumbnails(){
   $('strip').replaceChildren(...(products.get(current())||[]).map((photo,i)=>{
@@ -20,47 +21,13 @@ function changePhotos(photos){
   stop()
   resetMovie()
   products.set(current(),photos)
+  saveMaterials(photos)
   thumbnails()
   studioInfo()
   uncheck()
   draw(0)
 }
 $('clearPhotos').onclick=()=>changePhotos([])
-$('photos').onchange=async()=>{
-  const files=Array.from($('photos').files)
-  $('photos').value=''
-  if(!files.length)return
-  if(files.length>5)return notify('写真は5枚以内で選んでください')
-  stop()
-  importing=true
-  lockEditor(true)
-  $('photoInfo').textContent='写真を読み込み中…'
-  try{
-    const photos=[]
-    for(const file of files){
-      const url=URL.createObjectURL(file)
-      try{
-        const img=new Image()
-        img.src=url
-        await img.decode()
-        const scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight))
-        const photo=el('canvas')
-        photo.width=Math.max(1,Math.round(img.naturalWidth*scale))
-        photo.height=Math.max(1,Math.round(img.naturalHeight*scale))
-        photo.getContext('2d').drawImage(img,0,0,photo.width,photo.height)
-        img.removeAttribute('src')
-        photos.push(photo)
-      }finally{URL.revokeObjectURL(url)}
-    }
-    changePhotos(photos)
-  }catch{
-    studioInfo()
-    $('photoInfo').textContent+=' 読み込めませんでした。JPEGかPNGをお試しください。'
-  }finally{
-    importing=false
-    lockEditor(false)
-  }
-}
 $('seek').oninput=()=>{
   stop()
   draw($('seek').value*current().seconds/1000)
@@ -71,11 +38,12 @@ function productFrame(p,f){
   if(!photos?.length)return
   const phase=Math.min(photos.length-.0001,photos.length*f)
   const img=photos[Math.floor(phase)]
-  const scale=Math.min(610/img.width,530/img.height)*(.94+.06*(phase%1))
+  const effect=p.effect==='both'?(Math.floor(phase)%2?'slide':'zoom'):p.effect
+  const scale=Math.min(610/img.width,530/img.height)*(effect==='zoom'?.88+.12*(phase%1):1)
   const w=img.width*scale,h=img.height*scale
   const y=p.place==='top'?795:p.place==='bottom'?487:620
   ctx.save()
-  ctx.translate(348,y)
+  ctx.translate(348+(effect==='slide'?76*(phase%1-.5):0),y)
   ctx.beginPath()
   ctx.roundRect(-w/2,-h/2,w,h,Math.min(26,w/2,h/2))
   ctx.clip()
@@ -136,6 +104,12 @@ $('generate').onclick=()=>{
   const p=current(),platform=$('platform').value
   if(!p.topic.trim())return notify('動画制作でテーマ・商品名を入力してください')
   if(($('caption').value||$('tags').value)&&!confirm('この投稿先の本文とタグを作り直しますか？'))return
+  const draft=postDraft(p,platform)
+  $('caption').value=draft.caption
+  $('tags').value=draft.tags
+  $('caption').oninput()
+}
+function postDraft(p,platform){
   const name=p.topic.trim()
   const lead={
     'TikTok':name+'、どんな使い方ができる？',
@@ -143,10 +117,10 @@ $('generate').onclick=()=>{
     'YouTube Shorts':p.seconds+'秒で紹介｜'+name
   }[platform]
   const body=[lead,...lines().slice(0,2),p.cta].filter(Boolean)
-  $('caption').value=[...new Set(body)].join('\n')
+  const caption=[...new Set(body)].join('\n')
   const tags=[name,p.genre,'商品紹介',platform==='TikTok'?'TikTok':platform==='YouTube Shorts'?'Shorts':'リール']
-  $('tags').value=[...new Set(tags.map(s=>s.replace(/[^\p{L}\p{N}_]/gu,'')).filter(Boolean))].map(t=>'#'+t).join(' ')
-  $('caption').oninput()
+  const hashtags=[...new Set(tags.map(s=>s.replace(/[^\p{L}\p{N}_]/gu,'')).filter(Boolean))].map(t=>'#'+t).join(' ')
+  return {caption,tags:hashtags}
 }
 
 // Original instrumental patterns synthesized from oscillators, no recordings.
