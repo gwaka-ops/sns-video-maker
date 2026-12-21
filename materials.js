@@ -232,6 +232,7 @@ $('bundle').onclick=()=>{
   if(!confirm('台本・字幕と3つのSNSの投稿文を作り直し、ナレーションを再生しますか？'))return
   stop()
   p.script=$('script').value=script.join('\n')
+  renderReadings(0)
   if(!credits[p.voice])p.voice=$('voice').value='female'
   if(!products.get(p)?.length&&!p.assets?.length)$('suggest').click()
   for(const option of $('platform').options){

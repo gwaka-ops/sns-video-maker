@@ -10,3 +10,11 @@ jpreprocess = { version = "=0.15.0", default-features = false, features = ["nais
 [profile.release]
 opt-level = 3
 strip = true
+
+[dependencies.jpreprocess-core]
+version = "=0.15.0"
+default-features = false
+
+[dependencies.jpreprocess-jpcommon]
+version = "=0.15.0"
+default-features = false

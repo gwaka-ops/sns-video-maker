@@ -101,6 +101,7 @@ function select(i){
   for(const key in defaults) current()[key]??=defaults[key]
   fields.forEach(id=>$(id).value=current()[id])
   restoreMaterials()
+  updateWords()
   studioInfo()
   thumbnails()
   $('audio').value=''
@@ -117,6 +118,7 @@ function promptText(){
 }
 fields.forEach(id=>$(id).oninput=()=>{
   current()[id]=$(id).value
+  if(id==='script')renderReadings()
   if(id!=='url'){
     stop()
     resetMovie()

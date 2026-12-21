@@ -7,7 +7,7 @@ async function asset(url) {
 
 async function engine(voice) {
   if (!self.DecompressionStream) throw Error('Safariを更新するか、音声ファイルを選択してください。')
-  const data = await asset('narrator.bin?v=2')
+  const data = await asset('narrator.bin?v=3')
   const wasm = data.body.pipeThrough(new DecompressionStream('gzip'))
   const {instance} = await WebAssembly.instantiate(await new Response(wasm).arrayBuffer())
   const api = instance.exports
@@ -29,7 +29,8 @@ async function engine(voice) {
     while (Math.abs(samples[end-1]) < peak*.004) end--
     const clip = samples.slice(Math.max(0,start-1200),end+1800)
     for (let i=0;i<clip.length;i++) clip[i] *= .85/peak * Math.min(1,i/240,(clip.length-1-i)/480)
-    return clip
+    const kana=new TextDecoder().decode(new Uint8Array(api.memory.buffer,api.reading_ptr(),api.reading_len()))
+    return {clip,kana}
   }
 }
 
@@ -57,9 +58,10 @@ function sentence(read,text,settings,slot) {
   if(available<=0) throw Error(tooLong)
   function synthesize(speed){
     return chunks.map(part=>{
-      const clip=read(part.text,speed,pitch,emphasis,part.ending)
-      if(!clip)throw Error('ひらがなで入力してください。')
-      return clip
+      const result=read(part.text,speed,pitch,emphasis,part.ending)
+      if(!result)throw Error('読み方・アクセントの位置を確認してください。')
+      part.kana=result.kana
+      return result.clip
     })
   }
   let clips=synthesize(rate)
@@ -68,27 +70,54 @@ function sentence(read,text,settings,slot) {
     clips=synthesize(Math.min(1.65,rate*size()/available*1.06))
     if(size()>available) throw Error(tooLong)
   }
-  return {clips,gaps}
+  return {clips,gaps,kana:chunks.map(part=>part.kana).join('、')}
 }
 
-self.onmessage = async ({data:{voice,parts,duration,settings}}) => {
-  let line = 0
+// Reuse the loaded dictionary and short clips during a pronunciation edit.
+let read
+const cache=new Map()
+let samples=0
+self.onmessage = async ({data:{voice,parts,duration,settings,only,force}}) => {
+  let line=0
   try {
-    const read = await engine(voice)
-    const pcm = new Float32Array(48000*duration)
-    const slot = Math.floor(pcm.length/parts.length)-4800
-    for (const [i,text] of parts.entries()) {
-      line = i+1
+    read??=await engine(voice)
+    const length=48000*duration
+    const segment=Math.floor(length/parts.length)
+    const slot=segment-4800
+    const pcm=new Float32Array(only==null?length:segment)
+    const readings=[]
+    let used=0
+    for(const [i,text] of parts.entries()){
+      if(only!=null&&i!==only)continue
+      line=i+1
       postMessage({progress:line+' / '+parts.length})
-      const {clips,gaps}=sentence(read,text,settings,slot)
-      let offset=Math.round(i*pcm.length/parts.length)+2400
-      clips.forEach((clip,j)=>{
-        pcm.set(clip,offset)
-        offset+=clip.length+gaps[j]
-      })
+      const key=JSON.stringify([text,settings,slot])
+      let entry=cache.get(key)
+      if(!entry||force){
+        const {clips,gaps,kana}=sentence(read,text,settings,slot)
+        const audio=new Float32Array(clips.reduce((n,c,j)=>n+c.length+gaps[j],0))
+        let offset=0
+        clips.forEach((clip,j)=>{
+          audio.set(clip,offset)
+          offset+=clip.length+gaps[j]
+        })
+        samples-=entry?.audio.length||0
+        entry={audio,kana}
+        cache.set(key,entry)
+        samples+=audio.length
+        while(samples>48000*60||cache.size>64){
+          const oldest=cache.keys().next().value
+          samples-=cache.get(oldest).audio.length
+          cache.delete(oldest)
+        }
+      }
+      readings[i]=entry.kana
+      const start=only==null?Math.round(i*length/parts.length):0
+      pcm.set(entry.audio,start+2400)
+      used=start+entry.audio.length+4800
     }
-    postMessage({pcm},[pcm.buffer])
-  } catch (e) {
+    postMessage({pcm,readings,used},[pcm.buffer])
+  }catch(e){
     postMessage({error:(line?line+'行目：':'')+(e instanceof WebAssembly.RuntimeError?
       '音声を生成できません。台本を短くして再試行してください。':e.message)})
   }
