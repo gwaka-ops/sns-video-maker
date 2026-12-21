@@ -84,6 +84,24 @@
 <p>「、」で一呼吸、「。」で長めの間、「？」で語尾を上げます。字幕の尺に収まらない場合は自動で早めます。</p>
 <p id="listenStatus" role="status"></p>
 </div>
+<details id="readingPanel">
+<summary>字幕ごとの読み方・試聴</summary>
+<p>字幕はそのまま、声だけ修正できます。行を選び、読み間違えた部分をかなに直してください。</p>
+<label>確認する字幕<select id="whichLine"></select></label>
+<label>読み上げ用テキスト <span id="readMode"></span><input id="spoken" maxlength="180" autocomplete="off"></label>
+<p id="kana" aria-live="polite"></p>
+<button id="listenLine" class="primary">▶ この行を試聴</button>
+<button id="redoLine">再生成</button>
+<button id="autoLine">自動に戻す</button>
+<p id="lineStatus" role="status"></p>
+<details id="wordPanel"><summary>読み方辞書（全動画共通）</summary>
+<p>商品名や特殊な読みを一度登録すると、次回から自動適用します。手動修正した行は「自動に戻す」で反映できます。</p>
+<label>単語<input id="term" maxlength="48" placeholder="例：美肌水"></label>
+<label>読み（ひらがな・カタカナ）<input id="pron" maxlength="48" placeholder="例：びはだすい"></label>
+<label>アクセントの位置（任意）<input id="accent" type="number" min="0" max="48" inputmode="numeric" placeholder="空欄で自動"></label>
+<p>音が下がる直前の拍を指定。0は平板、1は最初の拍の後。キャは1拍、ッ・ン・ーは各1拍です。</p>
+<button id="addWord">登録する</button>
+<div id="words"></div></details></details>
 <label>BGM<select id="music"><option value="off">なし</option><option value="sun">朝のステップ ／ 軽快</option><option value="night">夜のカフェ ／ 穏やか</option></select></label>
 <div class="pair levels"><label>ナレーション <output id="voiceLevel"></output><input type="range" id="speechVol"></label>
 <label>BGM <output id="musicLevel"></output><input type="range" id="musicVol"></label></div>
@@ -137,4 +155,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="movie.js"></script></html>
+<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="movie.js"></script></html>

@@ -82,6 +82,8 @@ function stop(){
   $('play').textContent='▶ 再生'
   $('audition').textContent='▶ 声だけ試聴'
   $('listenStatus').textContent=''
+  if($('listenLine').textContent.includes('停止'))$('lineStatus').textContent=''
+  $('listenLine').textContent='▶ この行を試聴'
 }
 function resetMovie(){
   if (!$('wav').hidden) {
@@ -158,30 +160,49 @@ $('audio').onchange=()=>{
   $('voice').value=$('audio').files.length?'file':'none'
   changeVoice()
 }
-function narrate(voice,parts,duration){
+let reader, readerVoice, idleTimer
+function releaseReader(){
+  clearTimeout(idleTimer)
+  reader?.terminate()
+  reader=null
+}
+function narrate(voice,captions,duration,only=null,force=false){
   const p=current()
+  const parts=speechLines(captions)
   const settings={rate:p.rate/100,pitch:Number(p.pitch),emphasis:p.emphasis/100}
   const key=JSON.stringify([voice,parts,duration,settings])
   if(voice==='calm')voice='female'
-  if(cachedVoice?.key===key) return Promise.resolve(cachedVoice.pcm)
-  if(parts.length>duration) throw Error('字幕を1秒に1行以下にしてください。')
-  $('message').textContent='日本語辞書と音声を読み込み中…'
+  if(force)cachedVoice=null
+  if(only==null&&cachedVoice?.key===key)return Promise.resolve(cachedVoice)
+  if(parts.length>duration)throw Error('字幕を1秒に1行以下にしてください。')
+  if(only==null)$('message').textContent='日本語辞書と音声を読み込み中…'
   return new Promise((resolve,reject)=>{
-    const worker=new Worker('narration-worker.js?v=2')
-    function done(error,pcm){
-      worker.terminate()
+    clearTimeout(idleTimer)
+    if(readerVoice!==voice)releaseReader()
+    readerVoice=voice
+    reader??=new Worker('narration-worker.js?v=3')
+    function done(error,data){
       cancelGeneration=null
-      if(error) return reject(Error(error))
-      cachedVoice={key,pcm}
-      resolve(pcm)
+      if(error){
+        releaseReader()
+        return reject(Error(error))
+      }
+      idleTimer=setTimeout(releaseReader,45000)
+      data.readings.forEach((kana,i)=>{
+        if(kana)recentKana.set(parts[i],kana)
+        if(recentKana.size>120)recentKana.delete(recentKana.keys().next().value)
+      })
+      if(only==null)cachedVoice={key,...data}
+      resolve(data)
     }
     cancelGeneration=()=>done('音声生成を中止しました。')
-    worker.onerror=()=>done('音声生成を開始できません。音声ファイルも利用できます。')
-    worker.onmessage=({data})=>{
-      if(data.progress) $('message').textContent='ナレーション生成中 '+data.progress
-      else done(data.error,data.pcm)
+    reader.onerror=()=>done('音声を生成できません。読み方を確認してください。')
+    reader.onmessage=({data})=>{
+      if(data.progress){
+        $(only==null?'message':'lineStatus').textContent='音声生成中 '+data.progress
+      }else done(data.error,data)
     }
-    worker.postMessage({voice,parts,duration,settings})
+    reader.postMessage({voice,parts,duration,settings,only,force})
   })
 }
 function lockEditor(locked){
@@ -228,7 +249,8 @@ async function start(exporting,solo=false){
       if(audio){
         buffer=await ac.decodeAudioData(await audio.arrayBuffer())
       }else if(credits[voice]){
-        const pcm=await narrate(voice,parts,duration)
+        const {pcm,readings}=await narrate(voice,parts,duration)
+        showKana(readings[selectedLine()])
         if(context!==ac)return
         offerWav(pcm)
         buffer=ac.createBuffer(1,pcm.length,48000)
