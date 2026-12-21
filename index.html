@@ -28,9 +28,31 @@
 <label>テーマ・商品名<input id="topic" placeholder="例：デスク周りの便利グッズ"></label>
 <div class="pair"><label>長さ<select id="seconds"><option value="15">15秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label>
 <label>背景<select id="design"></select></label></div>
-<label class="picker">＋ 商品写真を選ぶ（最大5枚）<input type="file" accept="image/*" multiple id="photos"></label>
+<label>紹介内容<textarea id="intro" placeholder="例：小物をまとめて収納。玄関にも置けるサイズ。"></textarea></label>
+<button class="primary" id="bundle">台本・音声・3つの投稿文を一括準備</button>
+<p>紹介内容は確認した事実を短文で入力。台本を字幕に使い、選択中の男女音声（未選択時は女性）で再生します。初回は約30MB。</p>
+<details open><summary>無料素材を探す</summary>
+<p>内蔵イラストは広告利用可・表記不要。商品そのものを示す画像ではありません。タップで追加できます。</p>
+<input type="search" id="search" aria-label="素材検索" placeholder="例：美容、収納、食品">
+<div id="library"></div>
+<button id="suggest">このジャンルの2枚と背景を使う</button>
+<p><a id="stock" target="_blank" rel="noopener noreferrer">Pexelsで写真を探す ↗</a></p>
+<p>外部サイトでは個別の条件を確認し、許可された公式ダウンロードを利用してください。人物・ブランドの推薦を装う使い方は禁止です。</p></details>
+<details id="external"><summary>許可済みの画像をURL・写真から追加</summary>
+<p>広告主・素材提供元がSNS広告への使用、取得と加工を許可したものだけ。通販ページの自動抽出は行いません。</p>
+<label>出典（提供元名・素材ページなど）<input id="originName" maxlength="240"></label>
+<label>利用条件（掲載先・期限・必要な表記など）<input id="terms" maxlength="300"></label>
+<label>画像の直接URL（写真を選ぶ場合は不要）<input id="remote" type="url" placeholder="https://…" autocomplete="off"></label>
+<label><input type="checkbox" id="licensed"> 全画像の取得方法・SNS広告利用・加工の許可を確認しました</label>
+<button id="fetchPhoto">URLから1枚追加</button>
+<label class="picker">＋ 写真ライブラリから追加<input type="file" accept="image/*" multiple id="photos"></label>
+<p id="importStatus" role="status"></p>
+<p>直接取得が拒否された場合は提供元の正規の保存機能で写真に保存し、同じ条件の画像をまとめて選択してください。秘密のURLは入力しないでください。</p>
+</details>
+<label>画像の動き<select id="effect"><option value="zoom">ズーム</option><option value="slide">横にスライド</option><option value="both">交互</option><option value="still">静止</option></select></label>
 <div id="strip"></div><button hidden id="clearPhotos">写真を外す</button>
 <p id="photoInfo" role="status"></p>
+<details><summary>出典と利用条件の記録</summary><div id="ledger"></div></details>
 <details><summary>ChatGPTで台本を作る</summary>
 <p>テーマを入力し、下の指示をChatGPTに貼り付けます。回答を確認して台本欄へ貼り付けてください。</p>
 <textarea id="prompt" readonly></textarea><button id="copyPrompt">指示をコピー</button></details>
@@ -81,7 +103,7 @@
 <label>動画<select id="project"></select></label>
 <label>アフィリエイトリンク（動画別）<input type="url" id="url" placeholder="https://"></label>
 <button id="copyLink">リンクをコピー</button>
-<label>投稿先<select id="platform"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label>
+<details><summary>素材の利用条件を確認</summary><div id="postLedger"></div></details><label>投稿先<select id="platform"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label>
 <button id="generate">投稿文とタグを生成</button>
 <p>商品名・台本・投稿先から下書きを作ります。内容を確認し、必要に応じて編集してください。</p>
 <label>投稿文（先頭に「広告｜PR」を自動付与）<textarea id="caption"></textarea></label>
@@ -105,4 +127,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="studio.js"></script><script src="movie.js"></script></html>
+<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="movie.js"></script></html>

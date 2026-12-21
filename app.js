@@ -5,7 +5,7 @@ const designs = ['夕暮れ','星の軌道','深い海']
 const date = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const fmt = n => n.toLocaleString('ja-JP')
 const key = 'sns-video-maker-v1'
-const defaults={music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
+const defaults={intro:'',effect:'zoom',music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
 function fresh(design=0){
   return {...defaults,place:"bottom",motion:"pop",hook:"こんな悩み、ありませんか？",cta:"詳細はプロフィールへ",design:String(design),genre:'暮らし',topic:'',seconds:'15',url:'',posts:{},
     script:'朝の支度をもっとラクに\n鍵や小物はトレーにまとめて\n玄関に置いて忘れ物対策\n気になる方はプロフィールへ'}
@@ -51,7 +51,7 @@ const tabs=['ホーム','動画制作','投稿管理','実績記録'].map((name,
   one('nav').append(b)
   return b
 })
-const title=(p,i)=>p.topic.trim()||'動画 '+(i+1)+'・'+designs[p.design]
+const title=(p,i)=>p.topic.trim()||'動画 '+(i+1)+'・'+(designs[p.design]||p.genre)
 function show(i){
   if(importing)return notify('写真の読み込み中です')
   if(recording) return notify('書き出し中です')
@@ -100,6 +100,7 @@ function select(i){
   db.index=Number(i)
   for(const key in defaults) current()[key]??=defaults[key]
   fields.forEach(id=>$(id).value=current()[id])
+  restoreMaterials()
   studioInfo()
   thumbnails()
   $('audio').value=''
@@ -120,6 +121,8 @@ fields.forEach(id=>$(id).oninput=()=>{
     stop()
     resetMovie()
     promptText()
+    if(id==='genre') searchMaterials()
+    if(id==='design'||id==='genre') renderLedger()
     studioInfo()
     draw(id==='cta'?Number(current().seconds)-1:0)
     voiceHelp()

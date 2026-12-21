@@ -54,11 +54,12 @@ const backgrounds=designs.map((name,i)=>{
   one('.themes').append(b)
   return art
 })
+$("design").add(new Option("ジャンル別","auto"))
 const lines=()=>current().script.split('\n').map(s=>s.trim()).filter(Boolean)
 function draw(t){
   const p=current(),parts=lines(),f=Math.min(t/p.seconds,1)
   const zoom=1+.09*f
-  ctx.drawImage(backgrounds[p.design],-360*(zoom-1),-640*(zoom-1),720*zoom,1280*zoom)
+  ctx.drawImage(p.design==="auto"?genreBackdrop(p.genre):backgrounds[p.design],-360*(zoom-1),-640*(zoom-1),720*zoom,1280*zoom)
   productFrame(p,f)
   ctx.fillStyle='#06112418';ctx.fillRect(0,0,720,1280)
   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px sans-serif'

@@ -77,3 +77,9 @@ output{color:var(--mint)}
 details{border-block:1px solid var(--line);padding:12px 0;margin:14px 0}
 #seek{max-width:265px;margin:auto}
 @media(min-width:721px){.center{align-self:start;position:sticky;top:12px}}
+#library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:260px;overflow:auto;margin:12px 0}
+#library button{font-size:12px;padding:5px}
+#library canvas{display:block;width:100%;border-radius:8px}
+#ledger,#postLedger,#importStatus{overflow-wrap:anywhere;white-space:pre-line;font-size:13px}
+#stock{display:inline-block}
+#bundle{width:100%}
