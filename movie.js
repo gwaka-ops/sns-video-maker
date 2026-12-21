@@ -59,20 +59,14 @@ function draw(t){
   const p=current(),parts=lines(),f=Math.min(t/p.seconds,1)
   const zoom=1+.09*f
   ctx.drawImage(backgrounds[p.design],-360*(zoom-1),-640*(zoom-1),720*zoom,1280*zoom)
-  ctx.fillStyle='#06112440';ctx.fillRect(0,0,720,1280)
+  productFrame(p,f)
+  ctx.fillStyle='#06112418';ctx.fillRect(0,0,720,1280)
   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px sans-serif'
   ctx.shadowColor='#101326';ctx.shadowBlur=12
   ctx.fillText('広告 ｜ PR',130,116)
   const index=Math.max(0,Math.min(parts.length-1,Math.floor(f*parts.length)))
-  const chars=Array.from(parts[index]||'').slice(0,48)
-  ctx.font='bold 48px sans-serif'
-  const rows=Math.ceil(chars.length/12)
-  for(let j=0;j<rows;j++){
-    const s=chars.slice(j*12,j*12+12).join('')
-    const y=645+(j-(rows-1)/2)*73
-    ctx.lineWidth=6;ctx.strokeStyle='#14152790'
-    ctx.strokeText(s,350,y,565);ctx.fillText(s,350,y,565)
-  }
+  captions(p,parts[index]||'',t,t-index*p.seconds/Math.max(1,parts.length))
+  $('seek').value=Math.round(f*1000)
   ctx.shadowBlur=0
   ctx.fillRect(52,1090,610*f,6)
   $('time').textContent=Math.floor(t)+' / '+p.seconds+' 秒　・　9:16'
@@ -127,7 +121,7 @@ function voiceHelp(){
   $('fileOptions').open=mode==='file'
   $('voiceHelp').textContent=credits[mode]
     ? '再生・書き出し時に端末で自動生成。初回は約30MBをダウンロードします。投稿文に追加される音声クレジットを残してください。'
-    : mode==='file'?'ファイルの音声は字幕に自動同期しません。':'現在は無音で保存されます。'
+    : mode==='file'?'ファイルの音声は字幕に自動同期しません。':'ナレーションは入りません。'
 }
 function changeVoice(){
   stop()
@@ -200,7 +194,7 @@ async function start(exporting){
   try{
     if(exporting && (!canvas.captureStream||!window.MediaRecorder))
       throw Error('この環境では動画を書き出せません。ナレーションは「再生」後にWAVで保存できます。')
-    if(audio || credits[voice]){
+    if(audio || credits[voice] || current().music!=='off'){
       $('cancel').hidden=false
       const ac=context=new AudioContext({sampleRate:48000})
       await ac.resume()
@@ -208,7 +202,7 @@ async function start(exporting){
       let buffer
       if(audio){
         buffer=await ac.decodeAudioData(await audio.arrayBuffer())
-      }else{
+      }else if(credits[voice]){
         const pcm=await narrate(voice,parts,duration)
         if(context!==ac)return
         offerWav(pcm)
@@ -220,10 +214,8 @@ async function start(exporting){
       $('cancel').hidden=true
       $('message').textContent=''
       if(exporting) stream=canvas.captureStream(15)
-      source=ac.createBufferSource()
-      source.buffer=buffer
       const dest=exporting?ac.createMediaStreamDestination():ac.destination
-      source.connect(dest)
+      source=mix(ac,buffer,duration,dest)
       if(exporting) stream.addTrack(dest.stream.getAudioTracks()[0])
     }
     if(exporting){
