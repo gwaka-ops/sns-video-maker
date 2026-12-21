@@ -34,19 +34,18 @@ iPhoneのSafari向けに作った、ダークテーマの静的Webアプリで�
 2. 「動画の音声」で日本語の女性または男性を選び、「▶ 再生」をタップします。以前の動画は選択するまで無音です。端末の読み上げ試聴は別の音声です。
 3. 初回は約30MBを読み込みます。端末内でJPreprocessとjbonsaiによる統計的音声合成（HTS）を行います。外部AI APIやアカウントは不要です。1行ずつ字幕の開始に合わせ、長い行は最大1.65倍まで速度を調整します。収まらない場合は該当行を短くするか、動画を長くしてください。固有名詞などの誤読はひらがなに直して確認します。
 4. 「動画を書き出す」をタップし、画面を開いたまま待ちます。出力動画を再生して音と字幕を確認します。投稿時は自動追加される音声クレジットを残してください。[利用条件](engine/credits.txt)
-5. 最近のiOSのSafariを推奨します。WebAssembly、Web Audio、DecompressionStreamが必要です。録画できない場合は「再生」で生成したWAVを保存し、iMovieなどで動画の先頭に重ねられます。メモリ不足や非対応の場合は、iPhoneのショートカットで「テキストから読み上げオーディオを作成」→「ファイルを保存」を使い、利用条件を確認のうえ取り込む方法もあります。外部音声には行単位の自動同期はありません。
+5. 最近のiOSのSafariを推奨します。WebAssembly、Web Audio、DecompressionStreamが必要です。録画できない場合は「再生」で生成したWAVを保存し、iMovieなどで動画の先頭に重ねられます。外部音声を取り込む場合は、SNS広告利用・加工が許可されたファイルを使ってください。外部音声には行単位の自動同期はありません。
 
 ## 音声エンジンの再ビルド（開発者向け、公開時は不要）
 
 Rust 1.94.0 と wasm32-unknown-unknown ターゲットを使用。リポジトリ直下で実行します。
 
 ```sh
-cargo build --manifest-path engine/Cargo.toml --release --locked --target wasm32-unknown-unknown
-gzip -n -6 -c engine/target/wasm32-unknown-unknown/release/narrator.wasm > narrator.bin
+python3 engine/build.py
 ```
 
 辞書を含む圧縮済みWASMを同梱しています。配信時に narrator.bin に Content-Encoding: gzip を手動設定しないでください。
-女性モデルは [tohoku-f01-neutral](https://github.com/icn-lab/htsvoice-tohoku-f01)、男性モデルは [NIT ATR503 M001 1.05](https://archive.ubuntu.com/ubuntu/pool/multiverse/h/hts-voice-nitech-jp-atr503-m001/hts-voice-nitech-jp-atr503-m001_1.05.orig.tar.gz) をそれぞれ改名して使用しています。[依存ライブラリのライセンス](engine/licenses.txt)
+女性モデルは [tohoku-f01-neutral / happy](https://github.com/icn-lab/htsvoice-tohoku-f01)、男性モデルは [NIT ATR503 M001 1.05](https://archive.ubuntu.com/ubuntu/pool/multiverse/h/hts-voice-nitech-jp-atr503-m001/hts-voice-nitech-jp-atr503-m001_1.05.orig.tar.gz) をそれぞれ改名して使用しています。[依存ライブラリのライセンス](engine/licenses.txt)
 
 既存テストと同じローカルサーバーで `python tests/narration.py` を実行すると、男女のWAVと動画を保存し、各字幕開始付近に音声信号があることを検査します。読み方や音質は耳で確認してください。
 
@@ -75,3 +74,25 @@ gzip -n -6 -c engine/target/wasm32-unknown-unknown/release/narrator.wasm > narra
 - 外部画像は再読み込みで消えます。再追加時も許可を確認します。動画ごとの出典・条件・取得日・ファイル名またはURL（クエリとフラグメントを除く）はブラウザ内の記録に残ります。画像を外しても過去の出典が残るため、個人情報は入力しないでください。許諾の証拠は別途保管してください。
 
 開発用サーバー起動後、リポジトリ直下で `python tests/materials.py` を実行すると、模擬配信での許可前の通信抑止、URL画像の取り込み、出典保持、内蔵素材の検索と復元、音声と投稿文の一括準備を検査できます。
+
+## ナレーションの選び方
+
+「動画の音声」からスタイルを選び「声だけ試聴」で確認します。BGM付きの確認には「再生」を使います。どちらも同じ合成結果を使い、設定は動画ごとにブラウザ内に保存します。音声を切り替えるとスライダーはその声の初期値に戻ります。従来の端末読み上げは台本確認専用です。
+
+| スタイル | モデル | 話速 | 音程（半音） | 抑揚 |
+|---|---|---:|---:|---:|
+| 女性・明るく若々しい | tohoku-f01-happy | 1.05 | +1 | 120% |
+| 女性・落ち着いた | tohoku-f01-neutral | 0.90 | −1 | 85% |
+| 女性・標準 | tohoku-f01-neutral | 1.00 | 0 | 110% |
+| 男性 | NIT ATR503 M001 | 1.00 | 0 | 110% |
+
+話速0.80〜1.30倍、音程±4半音、抑揚50〜160%。「、」で小休止、「。」で長めの休止、「？」で語尾が上がります。改行は従来どおり字幕の切り替えを優先します。早口になる場合は、1行を短くするか動画を長くしてください。たとえば「鍵、どこに置いたっけ？」「そんな朝に、このトレー。」のように台本を分けると、短い問いと答えを作れます。
+
+### 方式とライセンス
+
+- 採用したHTSは端末内で動作。女性2モデルは[東北大学のCC BY 4.0](https://github.com/icn-lab/htsvoice-tohoku-f01/blob/master/COPYRIGHT.txt)、男性は[名古屋工業大学のCC BY 3.0](engine/male.txt)です。自動追加された帰属・ライセンス・変更表示は投稿時にも残します。[詳細](engine/credits.txt)
+- [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) の標準配布物はネイティブライブラリ等です。[ずんだもんの音声ライブラリ](https://github.com/VOICEVOX/voicevox_resource/blob/main/character_info/ずんだもん_388f246b-8c41-4ac1-8e2d-5d79f3ff56d9/policy.md)には「VOICEVOX:ずんだもん」の表示条件があります。個別の詳細規約とSafari単体での配布・動作は未確認で、本アプリに含みません。
+- [COEIROINK](https://coeiroink.com/terms) は公式規約ページへのアクセスが拒否され、個別話者の最新条件とSafari単体での利用を検証できなかったため未採用です。
+- [sherpa-onnxのニューラル音声候補](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)には多言語Kokoroの量子化済みアーカイブだけで約132MBの例があります。Safariの実機メモリ・処理時間と日本語話者ごとの配布・広告利用の条件を確認できていないため同梱していません。
+
+ビルド時は jbonsai 0.4.1 の一時コピーに engine/contour.rs を加え、母音などの有声フレームの対数基本周波数だけを調整します。利用者のPCやサーバーは不要です。開発用サーバーで NumPy を用意し `python tests/voice_styles.py` を実行すると句読点の間、スライダー変更、声だけの試聴と保存動画の音声の相関、クレジットを検証できます。自然さ自体は聴感で判断してください。

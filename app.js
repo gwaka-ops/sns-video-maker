@@ -5,7 +5,7 @@ const designs = ['夕暮れ','星の軌道','深い海']
 const date = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const fmt = n => n.toLocaleString('ja-JP')
 const key = 'sns-video-maker-v1'
-const defaults={intro:'',effect:'zoom',music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
+const defaults={rate:'100',pitch:'0',emphasis:'110',intro:'',effect:'zoom',music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
 function fresh(design=0){
   return {...defaults,place:"bottom",motion:"pop",hook:"こんな悩み、ありませんか？",cta:"詳細はプロフィールへ",design:String(design),genre:'暮らし',topic:'',seconds:'15',url:'',posts:{},
     script:'朝の支度をもっとラクに\n鍵や小物はトレーにまとめて\n玄関に置いて忘れ物対策\n気になる方はプロフィールへ'}
@@ -140,9 +140,12 @@ function loadPost(){
   $('tags').value=p.tags||''
   postText()
 }
+const tohokuCredit=style=>'音声合成（調整済み）：tohoku-f01-'+style+' © 2015 東北大学 Ito-Nose Lab CC BY 4.0 https://github.com/icn-lab/htsvoice-tohoku-f01 https://creativecommons.org/licenses/by/4.0/'
 const credits={
-  female:'音声合成：tohoku-f01（東北大学）CC BY 4.0 https://github.com/icn-lab/htsvoice-tohoku-f01 https://creativecommons.org/licenses/by/4.0/',
-  male:'音声合成：NIT ATR503 M001（名古屋工業大学）CC BY 3.0 https://hts.sp.nitech.ac.jp/ https://creativecommons.org/licenses/by/3.0/'
+  female:tohokuCredit('neutral'),
+  calm:tohokuCredit('neutral'),
+  happy:tohokuCredit('happy'),
+  male:'音声合成（調整済み）：NIT ATR503 M001 © 2003–2012 名古屋工業大学 CC BY 3.0 https://hts.sp.nitech.ac.jp/ https://creativecommons.org/licenses/by/3.0/'
 }
 function postText(){
   uncheck()
