@@ -98,6 +98,7 @@ function renderReadings(index=selectedLine()){
   $('lineStatus').textContent=''
 }
 function editedReading(){
+  refreshExternal()
   stop()
   resetMovie()
   uncheck()

@@ -229,11 +229,12 @@ $('bundle').onclick=()=>{
   if(p.cta)script.push(p.cta)
   const length=s=>Array.from(s).length
   if(script.some(s=>length(s)>48))return notify('商品名や紹介文を短くし、句点で分けてください')
-  if(!confirm('台本・字幕と3つのSNSの投稿文を作り直し、ナレーションを再生しますか？'))return
+  const external=p.voice==='file'
+  if(!confirm(external?'台本・字幕と投稿文を作り直しますか？ 台本に合わせた外部音声を用意してください。':'台本・字幕と3つのSNSの投稿文を作り直し、ナレーションを再生しますか？'))return
   stop()
   p.script=$('script').value=script.join('\n')
   renderReadings(0)
-  if(!credits[p.voice])p.voice=$('voice').value='female'
+  if(!external&&!credits[p.voice])p.voice=$('voice').value='female'
   if(!products.get(p)?.length&&!p.assets?.length)$('suggest').click()
   for(const option of $('platform').options){
     const draft=postDraft(p,option.value)
@@ -243,6 +244,10 @@ $('bundle').onclick=()=>{
   loadPost()
   save()
   voiceHelp()
+  if(external){
+    $('fileOptions').scrollIntoView({block:'start'})
+    return
+  }
   $('play').scrollIntoView({block:'center'})
   start(false)
 }

@@ -86,3 +86,8 @@ details{border-block:1px solid var(--line);padding:12px 0;margin:14px 0}
 #readMode,#kana{color:var(--mint)}
 #readingPanel button{margin:4px 0}
 #words .row{margin-top:10px;flex-wrap:wrap}
+#fileOptions a{display:inline-block;padding:4px 8px}
+#candidates article{padding:12px;margin:10px 0;overflow-wrap:anywhere;font-size:14px}
+#candidates article.active{border-color:var(--mint);background:#16342d}
+#candidates button{padding:10px 12px;margin:6px 6px 0 0}
+#trackStatus{color:var(--mint);overflow-wrap:anywhere}

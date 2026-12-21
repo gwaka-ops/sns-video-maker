@@ -30,7 +30,7 @@
 <label>背景<select id="design"></select></label></div>
 <label>紹介内容<textarea id="intro" placeholder="例：小物をまとめて収納。玄関にも置けるサイズ。"></textarea></label>
 <button class="primary" id="bundle">台本・音声・3つの投稿文を一括準備</button>
-<p>紹介内容は確認した事実を短文で入力。台本を字幕に使い、選択中の男女音声（未選択時は女性）で再生します。初回は約30MB。</p>
+<p>紹介内容は確認した事実を短文で入力。内蔵音声（未選択時は女性）の初回は約30MB。外部音声を選ぶと原稿を準備します。</p>
 <details open><summary>無料素材を探す</summary>
 <p>内蔵イラストは広告利用可・表記不要。商品そのものを示す画像ではありません。タップで追加できます。</p>
 <input type="search" id="search" aria-label="素材検索" placeholder="例：美容、収納、食品">
@@ -70,12 +70,28 @@
 <p>空欄で非表示。見出し・誘導文は表示専用です。</p></details>
 <label>動画の音声<select id="voice">
 <option value="none">ナレーションなし</option>
+<option value="file">外部AI音声を比較・使用</option>
 <option value="happy">女性・明るく若々しい</option>
 <option value="calm">女性・落ち着いた</option>
 <option value="female">女性・標準</option>
 <option value="male">日本語・男性（名工大）</option>
-<option value="file">音声ファイル</option>
+
 </select></label>
+<details id="fileOptions"><summary>外部AI音声を聴き比べる</summary>
+<p>① 同じ原稿を複数の声で生成すると、発音や間の違いを比べられます。原稿は自動送信されません。</p>
+<label><input type="checkbox" id="useReadings"> 辞書・行別の読み修正を反映</label>
+<textarea id="externalScript" readonly aria-label="外部音声用の原稿"></textarea>
+<button id="copyExternal" class="primary">音声用の原稿をコピー</button>
+<p>② <a href="https://ondoku3.com/ja/" target="_blank" rel="noopener noreferrer">音読さんを開く ↗</a></p>
+<p>外部サービスの候補です。リンク先の最新の利用規約で無料枠・広告利用・表記条件を確認してください。無料で利用できる場合のみ原稿を貼り付けて生成し、iPhoneの「ファイル」に保存します。</p>
+<label class="picker">③ 音声を追加（合計4件まで）<input id="audio" type="file" multiple accept="audio/*,.mp3,.m4a,.wav"></label>
+<p>MP3・M4A・WAV推奨。最初の1件を仮選択します。試聴は元の音声のみです。</p>
+<div id="candidates"></div>
+<p id="trackStatus" role="status"></p>
+<button hidden id="extend">音声が収まる長さに変更</button>
+<label>選択した声のクレジット<input id="externalCredit" maxlength="300" placeholder="規約で指定された表記を入力"></label>
+<p>投稿文の末尾に追加されます。選択した声で商用・広告利用やBGMとの合成が許可されるかご確認ください。字幕は均等配分です。ページの再読み込み後は音声を選び直してください。</p>
+</details>
 <div id="tuning" hidden>
 <label>話速　<output id="rateText"></output><input id="rate" type="range" min="80" max="130" step="5"></label>
 <label>音程　<output id="pitchText"></output><input id="pitch" type="range" min="-4" max="4" step="0.5"></label>
@@ -107,12 +123,9 @@
 <label>BGM <output id="musicLevel"></output><input type="range" id="musicVol"></label></div>
 <p>内蔵BGMは商用利用可・表記不要。音量変更後は再生し直してください。</p>
 <p id="voiceHelp"></p>
-<details id="fileOptions"><summary>音声ファイルを取り込む</summary>
-<label>商用利用可能な音声<input id="audio" type="file" accept="audio/*"></label>
-<p>先頭から動画の長さまで使用します。動画を開き直したら再選択してください。</p></details>
 <button id="speak">端末の声で台本確認（保存不可）</button>
 <p>端末の試聴音声は保存されません。自動ナレーションは「動画の音声」で選び、再生で確認できます。</p>
-<a href="engine/credits.txt" target="_blank" rel="noopener">音声の利用条件</a>
+<a href="engine/credits.txt" target="_blank" rel="noopener">内蔵音声の利用条件</a>
 </article>
 <article class="center">
 <canvas width="720" height="1280"></canvas>
@@ -155,4 +168,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="movie.js"></script></html>
+<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="external.js"></script><script src="movie.js"></script></html>
