@@ -91,3 +91,7 @@ details{border-block:1px solid var(--line);padding:12px 0;margin:14px 0}
 #candidates article.active{border-color:var(--mint);background:#16342d}
 #candidates button{padding:10px 12px;margin:6px 6px 0 0}
 #trackStatus{color:var(--mint);overflow-wrap:anywhere}
+#audio,#audioSingle{font-size:16px;min-height:50px;max-width:100%}
+#audio::file-selector-button,#audioSingle::file-selector-button{padding:9px;background:var(--mint);color:#102523;border:0;border-radius:7px}
+#audioImport{white-space:pre-line;overflow-wrap:anywhere;color:var(--mint)}
+#audioImport[data-error="true"]{color:#ffc38e}
