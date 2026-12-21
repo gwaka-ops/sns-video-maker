@@ -29,8 +29,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     rows=page.locator('#candidates article')
     for i in [0,1]:
         rows.nth(i).get_by_text('試聴').click()
-        page.wait_for_function('i=>!document.querySelectorAll("#candidates audio")[i].paused',arg=i)
-    assert page.evaluate('document.querySelector("#candidates audio").paused')
+        page.wait_for_function("i=>sample?.ac.state==='running' && sample.ac.currentTime>0 && sample.player.buffer===session().tracks[i].buffer",arg=i)
+    assert rows.first.get_by_text('試聴').is_visible()
     rows.nth(1).get_by_text('この声を使う').click()
     assert page.input_value('#externalCredit')==''
     assert not page.is_visible('#extend')

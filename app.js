@@ -53,7 +53,7 @@ const tabs=['ホーム','動画制作','投稿管理','実績記録'].map((name,
 })
 const title=(p,i)=>p.topic.trim()||'動画 '+(i+1)+'・'+(designs[p.design]||p.genre)
 function show(i){
-  if(importing)return notify('写真の読み込み中です')
+  if(importing)return notify('ファイルの読み込み中です')
   if(recording) return notify('書き出し中です')
   stop()
   tabs.forEach((b,j)=>{

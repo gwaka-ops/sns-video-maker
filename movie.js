@@ -231,7 +231,7 @@ async function start(exporting,solo=false){
   resetMovie()
   failed=false
   const voice=$('voice').value
-  const audio=voice==='file' && chosen()?.file
+  const audio=voice==='file' && chosen()
   if(voice==='file'&&!audio) return notify('音声ファイルを選択してください')
   recording=true
   if(solo)$('listenStatus').textContent='音声を準備中…'
@@ -246,10 +246,7 @@ async function start(exporting,solo=false){
       if(context!==ac)return
       let buffer
       if(audio){
-        buffer=await ac.decodeAudioData(await audio.arrayBuffer())
-        if(context!==ac)return
-        chosen().seconds=buffer.duration
-        refreshExternal()
+        buffer=audio.buffer
         if(exporting&&buffer.duration>duration+.05&&!confirm('音声は'+buffer.duration.toFixed(1)+'秒です。末尾を切って書き出しますか？')){
           finish('書き出しを中止しました。動画の長さを変更できます。')
           return
@@ -321,7 +318,7 @@ async function start(exporting,solo=false){
       else stop()
     }
     tick()
-  }catch(e){ finish(audio?'音声の読み込みまたは合成に失敗しました。音声なしでもお試しください。':e.message); if(solo)$('listenStatus').textContent=$('message').textContent }
+  }catch(e){ finish(audio?'音声付き動画の処理に失敗しました（'+e.name+'）：'+e.message:e.message); if(solo)$('listenStatus').textContent=$('message').textContent }
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&recording&&recorder?.state==='recording'){

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SNS動画メーカー</title>
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=audio2">
 <header><img src="icon.png" width="36" alt="">SNS動画メーカー <small id="saved" role="status"></small></header>
 <nav></nav>
 <main>
@@ -84,7 +84,14 @@
 <button id="copyExternal" class="primary">音声用の原稿をコピー</button>
 <p>② <a href="https://ondoku3.com/ja/" target="_blank" rel="noopener noreferrer">音読さんを開く ↗</a></p>
 <p>外部サービスの候補です。リンク先の最新の利用規約で無料枠・広告利用・表記条件を確認してください。無料で利用できる場合のみ原稿を貼り付けて生成し、iPhoneの「ファイル」に保存します。</p>
-<label class="picker">③ 音声を追加（合計4件まで）<input id="audio" type="file" multiple accept="audio/*,.mp3,.m4a,.wav"></label>
+<label for="audio">③ 音声を追加（合計4件まで）</label>
+<input id="audio" type="file" multiple accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/*">
+<p id="audioImport" role="status" aria-live="polite"></p>
+<details><summary>取り込めない場合</summary>
+<p>「ファイル」で音声をこのiPhone内に保存し、下の欄から1件ずつ選んでください。形式フィルターを使いません。</p>
+<label>別の方法で1件選択<input id="audioSingle" type="file"></label>
+<button id="retryAudio" type="button">選択した音声を再読み込み</button>
+</details>
 <p>MP3・M4A・WAV推奨。最初の1件を仮選択します。試聴は元の音声のみです。</p>
 <div id="candidates"></div>
 <p id="trackStatus" role="status"></p>
@@ -168,4 +175,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="external.js"></script><script src="movie.js"></script></html>
+<script src="app.js?v=audio2"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="external.js?v=2"></script><script src="movie.js?v=audio2"></script></html>
