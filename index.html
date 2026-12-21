@@ -28,17 +28,34 @@
 <label>テーマ・商品名<input id="topic" placeholder="例：デスク周りの便利グッズ"></label>
 <div class="pair"><label>長さ<select id="seconds"><option value="15">15秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label>
 <label>背景<select id="design"></select></label></div>
+<label class="picker">＋ 商品写真を選ぶ（最大5枚）<input type="file" accept="image/*" multiple id="photos"></label>
+<div id="strip"></div><button hidden id="clearPhotos">写真を外す</button>
+<p id="photoInfo" role="status"></p>
 <details><summary>ChatGPTで台本を作る</summary>
 <p>テーマを入力し、下の指示をChatGPTに貼り付けます。回答を確認して台本欄へ貼り付けてください。</p>
 <textarea id="prompt" readonly></textarea><button id="copyPrompt">指示をコピー</button></details>
 <label>台本・字幕<textarea id="script" rows="5"></textarea></label>
 <p>1行が1シーン。時間は均等配分、各行48文字以内。例文は編集できます。</p>
+<details open><summary>字幕と演出</summary>
+<div class="pair">
+<label>動き<select id="motion"><option value="pop">ポップ</option><option value="slide">スライド</option><option value="still">なし</option></select></label>
+<label>位置<select id="place"><option value="bottom">下</option><option value="middle">中央</option><option value="top">上</option></select></label>
+<label>サイズ<select id="size"><option value="38">小</option><option value="48">中</option><option value="60">大</option></select></label>
+<label>文字色<select id="ink"><option value="#ffffff">白</option><option value="#ffe473">レモン</option><option value="#62ebc3">ミント</option><option value="#ffb5d0">ピンク</option></select></label>
+</div>
+<label>冒頭2秒の見出し<input id="hook" maxlength="22" placeholder="例：こんな悩み、ありませんか？"></label>
+<label>最後3秒の誘導文<input id="cta" maxlength="22" placeholder="例：詳細はプロフィールへ"></label>
+<p>空欄で非表示。見出し・誘導文は表示専用です。</p></details>
 <label>動画の音声<select id="voice">
-<option value="none">音声なし</option>
+<option value="none">ナレーションなし</option>
 <option value="female">日本語・女性（東北大）</option>
 <option value="male">日本語・男性（名工大）</option>
 <option value="file">音声ファイル</option>
 </select></label>
+<label>BGM<select id="music"><option value="off">なし</option><option value="sun">朝のステップ ／ 軽快</option><option value="night">夜のカフェ ／ 穏やか</option></select></label>
+<div class="pair levels"><label>ナレーション <output id="voiceLevel"></output><input type="range" id="speechVol"></label>
+<label>BGM <output id="musicLevel"></output><input type="range" id="musicVol"></label></div>
+<p>内蔵BGMは商用利用可・表記不要。音量変更後は再生し直してください。</p>
 <p id="voiceHelp"></p>
 <details id="fileOptions"><summary>音声ファイルを取り込む</summary>
 <label>商用利用可能な音声<input id="audio" type="file" accept="audio/*"></label>
@@ -49,6 +66,7 @@
 </article>
 <article class="center">
 <canvas width="720" height="1280"></canvas>
+<input aria-label="プレビュー位置" type="range" id="seek" value="0" max="1000">
 <p id="time"></p>
 <button id="play">▶ 再生</button> <button id="record" class="primary">動画を書き出す</button>
 <button hidden id="cancel">音声生成を中止</button><p id="message" role="status"></p>
@@ -64,6 +82,8 @@
 <label>アフィリエイトリンク（動画別）<input type="url" id="url" placeholder="https://"></label>
 <button id="copyLink">リンクをコピー</button>
 <label>投稿先<select id="platform"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label>
+<button id="generate">投稿文とタグを生成</button>
+<p>商品名・台本・投稿先から下書きを作ります。内容を確認し、必要に応じて編集してください。</p>
 <label>投稿文（先頭に「広告｜PR」を自動付与）<textarea id="caption"></textarea></label>
 <label>ハッシュタグ<input id="tags" placeholder="#便利グッズ"></label>
 <p>リンクは別途コピーし、各SNSの規約に沿って掲載してください。</p>
@@ -85,4 +105,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="movie.js"></script></html>
+<script src="app.js"></script><script src="studio.js"></script><script src="movie.js"></script></html>
