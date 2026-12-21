@@ -74,6 +74,7 @@ function draw(t){
 }
 let frame,recording=false,output,file,context,source,recorder,stream,failed
 function stop(){
+  stopSample()
   cancelAnimationFrame(frame)
   frame=null
   if(source){source.stop();source=null}
@@ -140,10 +141,12 @@ function voiceHelp(){
   $('emphasisText').value=current().emphasis+'%'
 
   const mode=$('voice').value
-  $('fileOptions').open=mode==='file'
+  $('bundle').textContent=mode==='file'?'外部音声用の原稿と投稿文を準備':'台本・音声・3つの投稿文を一括準備'
+  if(mode==='file')$('fileOptions').open=true
+  refreshExternal()
   $('voiceHelp').textContent=credits[mode]
     ? '再生・書き出し時に端末で自動生成。初回は約30MBをダウンロードします。投稿文に追加される音声クレジットを残してください。'
-    : mode==='file'?'ファイルの音声は字幕に自動同期しません。':'ナレーションは入りません。'
+    : mode==='file'?'外部音声は字幕に自動同期しません。':'ナレーションは入りません。'
 }
 function changeVoice(){
   stop()
@@ -155,11 +158,7 @@ function changeVoice(){
   uncheck()
   save()
 }
-$('voice').onchange=changeVoice
-$('audio').onchange=()=>{
-  $('voice').value=$('audio').files.length?'file':'none'
-  changeVoice()
-}
+$('voice').onchange=()=>{changeVoice();renderCandidates()}
 let reader, readerVoice, idleTimer
 function releaseReader(){
   clearTimeout(idleTimer)
@@ -232,7 +231,7 @@ async function start(exporting,solo=false){
   resetMovie()
   failed=false
   const voice=$('voice').value
-  const audio=voice==='file' && $('audio').files[0]
+  const audio=voice==='file' && chosen()?.file
   if(voice==='file'&&!audio) return notify('音声ファイルを選択してください')
   recording=true
   if(solo)$('listenStatus').textContent='音声を準備中…'
@@ -248,6 +247,13 @@ async function start(exporting,solo=false){
       let buffer
       if(audio){
         buffer=await ac.decodeAudioData(await audio.arrayBuffer())
+        if(context!==ac)return
+        chosen().seconds=buffer.duration
+        refreshExternal()
+        if(exporting&&buffer.duration>duration+.05&&!confirm('音声は'+buffer.duration.toFixed(1)+'秒です。末尾を切って書き出しますか？')){
+          finish('書き出しを中止しました。動画の長さを変更できます。')
+          return
+        }
       }else if(credits[voice]){
         const {pcm,readings}=await narrate(voice,parts,duration)
         showKana(readings[selectedLine()])

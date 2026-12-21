@@ -104,7 +104,7 @@ function select(i){
   updateWords()
   studioInfo()
   thumbnails()
-  $('audio').value=''
+  loadCandidates()
   $('voice').value=current().voice||'none'
   voiceHelp()
   resetMovie()
@@ -151,7 +151,8 @@ const credits={
 }
 function postText(){
   uncheck()
-  $('post').value='広告｜PR\n'+$('caption').value+'\n'+ $('tags').value+ (credits[current().voice]?'\n'+credits[current().voice]:'')
+  const credit=current().voice==='file'?current().externalCredit:credits[current().voice]
+  $('post').value='広告｜PR\n'+$('caption').value+'\n'+ $('tags').value+ (credit?'\n'+credit:'')
 }
 $('project').onchange=()=>select($('project').value)
 $('platform').onchange=loadPost
