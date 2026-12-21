@@ -33,16 +33,26 @@
 <textarea id="prompt" readonly></textarea><button id="copyPrompt">指示をコピー</button></details>
 <label>台本・字幕<textarea id="script" rows="5"></textarea></label>
 <p>1行が1シーン。時間は均等配分、各行48文字以内。例文は編集できます。</p>
-<button id="speak">読み上げ試聴</button>
-<label>合成音声を追加（任意）<input id="audio" type="file" accept="audio/*"></label>
-<p>試聴音声は録音されません。商用利用できる音声ファイルを選ぶと先頭から動画の長さまで合成します。再起動後は再選択してください。</p>
+<label>動画の音声<select id="voice">
+<option value="none">音声なし</option>
+<option value="female">日本語・女性（東北大）</option>
+<option value="male">日本語・男性（名工大）</option>
+<option value="file">音声ファイル</option>
+</select></label>
+<p id="voiceHelp"></p>
+<details id="fileOptions"><summary>音声ファイルを取り込む</summary>
+<label>商用利用可能な音声<input id="audio" type="file" accept="audio/*"></label>
+<p>先頭から動画の長さまで使用します。動画を開き直したら再選択してください。</p></details>
+<button id="speak">端末の読み上げ（試聴のみ）</button>
+<p>端末の試聴音声は保存されません。自動ナレーションは「動画の音声」で選び、再生で確認できます。</p>
+<a href="engine/credits.txt" target="_blank" rel="noopener">音声の利用条件</a>
 </article>
 <article class="center">
 <canvas width="720" height="1280"></canvas>
 <p id="time"></p>
 <button id="play">▶ 再生</button> <button id="record" class="primary">動画を書き出す</button>
-<p id="message" role="status"></p>
-<div id="result" hidden><video playsinline controls></video><br><a id="download">動画を保存</a> <button id="share">共有</button></div>
+<button hidden id="cancel">音声生成を中止</button><p id="message" role="status"></p>
+<p><a hidden id="wav" download="narration.wav">ナレーションを保存（WAV）</a></p><div id="result" hidden><video playsinline controls></video><br><a id="download">動画を保存</a> <button id="share">共有</button></div>
 <p>書き出し中はこの画面を開いたままにしてください。非対応・失敗時は字幕をコピーし、SNSの編集画面で背景・字幕・読み上げを追加してください。</p>
 <button id="copyScript">字幕をコピー</button> <button id="next">投稿準備へ →</button>
 </article></div>

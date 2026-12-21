@@ -51,6 +51,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as directory:
     assert (streams['video']['width'],streams['video']['height'])==(720,1280)
     stamps=subprocess.check_output(['ffprobe','-v','error','-select_streams','v','-show_entries','packet=pts_time','-of','csv=p=0',movie])
     length=max(map(float,stamps.splitlines()))
+    print("Last frame",length,flush=True)
     assert abs(length-seconds)<1
     assert not errors,errors
     print(download.value.suggested_filename,length,'OK')

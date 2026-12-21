@@ -87,18 +87,99 @@ function stop(){
   $('play').textContent='▶ 再生'
 }
 function resetMovie(){
+  if (!$('wav').hidden) {
+    URL.revokeObjectURL($('wav').href)
+    $('wav').hidden=true
+  }
   if(output) URL.revokeObjectURL(output)
   $('result').hidden=true
   one('video').removeAttribute('src')
   one('video').load()
   $('message').textContent=''
 }
+// Mono 48 kHz, 16-bit PCM for editors that accept an external audio track.
+function offerWav(pcm){
+  const bytes=new ArrayBuffer(44+pcm.length*2)
+  const view=new DataView(bytes)
+  function tag(at,text){
+    for(let i=0;i<text.length;i++) view.setUint8(at+i,text.charCodeAt(i))
+  }
+  tag(0,'RIFF')
+  view.setUint32(4,bytes.byteLength-8,true)
+  tag(8,'WAVEfmt ')
+  view.setUint32(16,16,true)
+  view.setUint16(20,1,true)
+  view.setUint16(22,1,true)
+  view.setUint32(24,48000,true)
+  view.setUint32(28,96000,true)
+  view.setUint16(32,2,true)
+  view.setUint16(34,16,true)
+  tag(36,'data')
+  view.setUint32(40,pcm.length*2,true)
+  for(let i=0;i<pcm.length;i++) view.setInt16(44+i*2,Math.round(pcm[i]*32767),true)
+  $('wav').href=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))
+  $('wav').hidden=false
+}
+
+let cachedVoice, cancelGeneration
+function voiceHelp(){
+  const mode=$('voice').value
+  $('fileOptions').open=mode==='file'
+  $('voiceHelp').textContent=credits[mode]
+    ? '再生・書き出し時に端末で自動生成。初回は約30MBをダウンロードします。投稿文に追加される音声クレジットを残してください。'
+    : mode==='file'?'ファイルの音声は字幕に自動同期しません。':'現在は無音で保存されます。'
+}
+function changeVoice(){
+  stop()
+  resetMovie()
+  draw(0)
+  current().voice=$('voice').value
+  voiceHelp()
+  uncheck()
+  save()
+}
+$('voice').onchange=changeVoice
+$('audio').onchange=()=>{
+  $('voice').value=$('audio').files.length?'file':'none'
+  changeVoice()
+}
+function narrate(voice,parts,duration){
+  const key=JSON.stringify([voice,parts,duration])
+  if(cachedVoice?.key===key) return Promise.resolve(cachedVoice.pcm)
+  if(parts.length>duration) throw Error('字幕を1秒に1行以下にしてください。')
+  $('message').textContent='日本語辞書と音声を読み込み中…'
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker('narration-worker.js')
+    function done(error,pcm){
+      worker.terminate()
+      cancelGeneration=null
+      if(error) return reject(Error(error))
+      cachedVoice={key,pcm}
+      resolve(pcm)
+    }
+    cancelGeneration=()=>done('音声生成を中止しました。')
+    worker.onerror=()=>done('音声生成を開始できません。音声ファイルも利用できます。')
+    worker.onmessage=({data})=>{
+      if(data.progress) $('message').textContent='ナレーション生成中 '+data.progress
+      else done(data.error,data.pcm)
+    }
+    worker.postMessage({voice,parts,duration})
+  })
+}
+function lockEditor(locked){
+  document.querySelectorAll('section:nth-child(2) :is(input,textarea,select,button)').forEach(b=>{
+    if(b.id!=='cancel') b.disabled=locked
+  })
+}
+$('cancel').onclick=()=>cancelGeneration?cancelGeneration():finish('中止しました。')
+
 function finish(error){
   stop()
   stream?.getTracks().forEach(track=>track.stop())
   stream=null
   recording=false
-  document.querySelectorAll('section:nth-child(2) input,section:nth-child(2) textarea,section:nth-child(2) select,section:nth-child(2) button').forEach(b=>b.disabled=false)
+  lockEditor(false)
+  $("cancel").hidden=true
   $('message').textContent=error||'保存前に動画と音声を確認してください。'
   draw(0)
 }
@@ -111,19 +192,34 @@ async function start(exporting){
   stop()
   resetMovie()
   failed=false
-  recording=exporting
-  const audio=$('audio').files[0]
+  const voice=$('voice').value
+  const audio=voice==='file' && $('audio').files[0]
+  if(voice==='file'&&!audio) return notify('音声ファイルを選択してください')
+  recording=true
+  lockEditor(true)
   try{
-    if(exporting){
-      document.querySelectorAll('section:nth-child(2) input,section:nth-child(2) textarea,section:nth-child(2) select,section:nth-child(2) button').forEach(b=>b.disabled=true)
-      if(!canvas.captureStream||!window.MediaRecorder) throw Error('この環境では動画を書き出せません。')
-      stream=canvas.captureStream(24)
-    }
-    if(audio){
-      const ac=context=new AudioContext()
+    if(exporting && (!canvas.captureStream||!window.MediaRecorder))
+      throw Error('この環境では動画を書き出せません。ナレーションは「再生」後にWAVで保存できます。')
+    if(audio || credits[voice]){
+      $('cancel').hidden=false
+      const ac=context=new AudioContext({sampleRate:48000})
       await ac.resume()
-      const buffer=await ac.decodeAudioData(await audio.arrayBuffer())
       if(context!==ac)return
+      let buffer
+      if(audio){
+        buffer=await ac.decodeAudioData(await audio.arrayBuffer())
+      }else{
+        const pcm=await narrate(voice,parts,duration)
+        if(context!==ac)return
+        offerWav(pcm)
+        buffer=ac.createBuffer(1,pcm.length,48000)
+        buffer.copyToChannel(pcm,0)
+      }
+      if(context!==ac)return
+      if(ac.state!=='running') throw Error('音声が停止しています。もう一度再生してください。')
+      $('cancel').hidden=true
+      $('message').textContent=''
+      if(exporting) stream=canvas.captureStream(15)
       source=ac.createBufferSource()
       source.buffer=buffer
       const dest=exporting?ac.createMediaStreamDestination():ac.destination
@@ -131,6 +227,7 @@ async function start(exporting){
       if(exporting) stream.addTrack(dest.stream.getAudioTracks()[0])
     }
     if(exporting){
+      if(!stream) stream=canvas.captureStream(15)
       const mimeType=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
       if(!mimeType) throw Error('対応する録画形式がありません。')
       const chunks=[]
@@ -151,13 +248,25 @@ async function start(exporting){
       }
       recorder.start()
       $('message').textContent='書き出し中…'
-    }else $('play').textContent='停止'
+    }else{
+      recording=false
+      lockEditor(false)
+      $('play').textContent='停止'
+    }
+    draw(0)
     source?.start()
-    const begin=performance.now()
+    const clock=context
+    const now=()=>clock?clock.currentTime*1000:performance.now()
+    const begin=now()
     let previous=-1
     function tick(){
-      const t=(performance.now()-begin)/1000
-      if(t-previous>=1/24){draw(Math.min(duration,t));previous=t}
+      if(clock && clock.state!=='running'){
+        if(exporting){failed=true;recorder.stop()}
+        else finish('音声が中断されました。もう一度再生してください。')
+        return
+      }
+      const t=(now()-begin)/1000
+      if(t-previous>=1/15){draw(Math.min(duration,t));previous=t}
       if(t<duration) frame=requestAnimationFrame(tick)
       else if(exporting) recorder.stop()
       else stop()
@@ -170,7 +279,6 @@ document.addEventListener('visibilitychange',()=>{
     failed=true;cancelAnimationFrame(frame);recorder.stop()
   }
 })
-$('audio').onchange=()=>{stop();resetMovie();draw(0);uncheck()}
 $('play').onclick=()=>start(false)
 $('record').onclick=()=>start(true)
 $('share').onclick=async()=>{

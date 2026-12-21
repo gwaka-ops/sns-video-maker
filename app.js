@@ -98,6 +98,8 @@ function select(i){
   db.index=Number(i)
   fields.forEach(id=>$(id).value=current()[id])
   $('audio').value=''
+  $('voice').value=current().voice||'none'
+  voiceHelp()
   resetMovie()
   promptText()
   loadPost()
@@ -123,9 +125,13 @@ function loadPost(){
   $('tags').value=p.tags||''
   postText()
 }
+const credits={
+  female:'音声合成：tohoku-f01（東北大学）CC BY 4.0 https://github.com/icn-lab/htsvoice-tohoku-f01 https://creativecommons.org/licenses/by/4.0/',
+  male:'音声合成：NIT ATR503 M001（名古屋工業大学）CC BY 3.0 https://hts.sp.nitech.ac.jp/ https://creativecommons.org/licenses/by/3.0/'
+}
 function postText(){
   uncheck()
-  $('post').value='広告｜PR\n'+$('caption').value+'\n'+$('tags').value
+  $('post').value='広告｜PR\n'+$('caption').value+'\n'+ $('tags').value+ (credits[current().voice]?'\n'+credits[current().voice]:'')
 }
 $('project').onchange=()=>select($('project').value)
 $('platform').onchange=loadPost
