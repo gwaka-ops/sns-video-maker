@@ -5,7 +5,7 @@ const designs = ['夕暮れ','星の軌道','深い海']
 const date = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const fmt = n => n.toLocaleString('ja-JP')
 const key = 'sns-video-maker-v1'
-const defaults={rate:'100',pitch:'0',emphasis:'110',intro:'',effect:'zoom',music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
+const defaults={syncLength:'auto',outro:'after',rate:'100',pitch:'0',emphasis:'110',intro:'',effect:'zoom',music:'off',musicVol:'28',speechVol:'100',hook:'',cta:'',motion:'still',place:'middle',size:'48',ink:'#ffffff'}
 function fresh(design=0){
   return {...defaults,place:"bottom",motion:"pop",hook:"こんな悩み、ありませんか？",cta:"詳細はプロフィールへ",design:String(design),genre:'暮らし',topic:'',seconds:'15',url:'',posts:{},
     script:'朝の支度をもっとラクに\n鍵や小物はトレーにまとめて\n玄関に置いて忘れ物対策\n気になる方はプロフィールへ'}
@@ -89,7 +89,7 @@ function home(){
   $('recent').replaceChildren(...db.items.map((p,i)=>{
     const b=el('button',title(p,i))
     b.className='row'
-    b.append(el('span',p.seconds+'秒　›'))
+    b.append(el('span',Number(videoDuration(p).toFixed(2))+'秒　›'))
     b.onclick=()=>{ select(i); show(1) }
     return b
   }).reverse())
@@ -126,7 +126,7 @@ fields.forEach(id=>$(id).oninput=()=>{
     if(id==='genre') searchMaterials()
     if(id==='design'||id==='genre') renderLedger()
     studioInfo()
-    draw(id==='cta'?Number(current().seconds)-1:0)
+    draw(id==='cta'?Math.max(0,videoDuration()-1):0)
     voiceHelp()
   }
   uncheck()

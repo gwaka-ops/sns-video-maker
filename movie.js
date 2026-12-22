@@ -56,21 +56,21 @@ const backgrounds=designs.map((name,i)=>{
 })
 $("design").add(new Option("ジャンル別","auto"))
 const lines=()=>current().script.split('\n').map(s=>s.trim()).filter(Boolean)
-function draw(t){
-  const p=current(),parts=lines(),f=Math.min(t/p.seconds,1)
+function draw(t,plan=timeline()){
+  const p=current(),parts=lines(),f=Math.min(t/plan.duration,1)
   const zoom=1+.09*f
   ctx.drawImage(p.design==="auto"?genreBackdrop(p.genre):backgrounds[p.design],-360*(zoom-1),-640*(zoom-1),720*zoom,1280*zoom)
-  productFrame(p,f)
+  const {index,photo}=frameAt(plan,t)
+  productFrame(p,photo)
   ctx.fillStyle='#06112418';ctx.fillRect(0,0,720,1280)
   ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px sans-serif'
   ctx.shadowColor='#101326';ctx.shadowBlur=12
   ctx.fillText('広告 ｜ PR',130,116)
-  const index=Math.max(0,Math.min(parts.length-1,Math.floor(f*parts.length)))
-  captions(p,parts[index]||'',t,t-index*p.seconds/Math.max(1,parts.length))
+  captions(p,parts[index]||'',t,t-(plan.starts[index]??0),plan)
   $('seek').value=Math.round(f*1000)
   ctx.shadowBlur=0
   ctx.fillRect(52,1090,610*f,6)
-  $('time').textContent=Math.floor(t)+' / '+p.seconds+' 秒　・　9:16'
+  $('time').textContent=(plan.track?t.toFixed(2):Math.floor(t))+' / '+Number(plan.duration.toFixed(2))+' 秒　・　9:16'
 }
 let frame,recording=false,output,file,context,source,recorder,stream,failed
 function stop(){
@@ -146,13 +146,13 @@ function voiceHelp(){
   refreshExternal()
   $('voiceHelp').textContent=credits[mode]
     ? '再生・書き出し時に端末で自動生成。初回は約30MBをダウンロードします。投稿文に追加される音声クレジットを残してください。'
-    : mode==='file'?'外部音声は字幕に自動同期しません。':'ナレーションは入りません。'
+    : mode==='file'?'音声に合わせて字幕と画像を切り替えます。':'ナレーションは入りません。'
 }
 function changeVoice(){
   stop()
   resetMovie()
-  draw(0)
   current().voice=$('voice').value
+  draw(0)
   preset()
   voiceHelp()
   uncheck()
@@ -224,7 +224,7 @@ function finish(error){
 async function start(exporting,solo=false){
   if(recording) return
   if(frame){stop();draw(0);if(!exporting)return}
-  const parts=lines(),duration=Number(current().seconds)
+  const parts=lines(),plan=timeline(parts),duration=plan.duration
   if(!parts.length||parts.some(s=>Array.from(s).length>48))
     return notify('台本を1行1〜48文字で入力してください')
   stop()
@@ -247,10 +247,6 @@ async function start(exporting,solo=false){
       let buffer
       if(audio){
         buffer=audio.buffer
-        if(exporting&&buffer.duration>duration+.05&&!confirm('音声は'+buffer.duration.toFixed(1)+'秒です。末尾を切って書き出しますか？')){
-          finish('書き出しを中止しました。動画の長さを変更できます。')
-          return
-        }
       }else if(credits[voice]){
         const {pcm,readings}=await narrate(voice,parts,duration)
         showKana(readings[selectedLine()])
@@ -288,6 +284,7 @@ async function start(exporting,solo=false){
         $('result').hidden=false
         finish()
       }
+      draw(0,plan)
       recorder.start()
       $('message').textContent='書き出し中…'
     }else{
@@ -299,11 +296,13 @@ async function start(exporting,solo=false){
         $('listenStatus').textContent='試聴中（BGMなし）'
       }
     }
-    draw(0)
-    source?.start()
+    if(!exporting)draw(0,plan)
     const clock=context
-    const now=()=>clock?clock.currentTime*1000:performance.now()
-    const begin=now()
+    // Use one origin for both audio sources and every frame. Allow the
+    // recorder to receive its first packets before starting narration.
+    const now=()=>clock?clock.currentTime:performance.now()/1000
+    const begin=now()+(audio && exporting ? .12 : 0)
+    source?.start(begin)
     let previous=-1
     function tick(){
       if(clock && clock.state!=='running'){
@@ -311,8 +310,8 @@ async function start(exporting,solo=false){
         else finish('音声が中断されました。もう一度再生してください。')
         return
       }
-      const t=(now()-begin)/1000
-      if(t-previous>=1/15){draw(Math.min(duration,t));previous=t}
+      const t=Math.max(0,now()-begin)
+      if(Math.floor(t*15)>Math.floor(previous*15)){draw(Math.min(duration,t),plan);previous=t}
       if(t<duration) frame=requestAnimationFrame(tick)
       else if(exporting) recorder.stop()
       else stop()
