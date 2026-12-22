@@ -12,7 +12,8 @@ function stopSample(){
   sample=null
 }
 function loadCandidates(){
-  $('audio').value=$('audioSingle').value=''
+  $('joinStatus').textContent=''
+  $('audio').value=$('audioSingle').value=$('sentenceFiles').value=''
   $('audioImport').textContent=''
   lastPicker=pendingPicker=null
   retryFiles.delete($("audio"))
@@ -22,6 +23,7 @@ function loadCandidates(){
   renderCandidates()
 }
 function refreshExternal(){
+  refreshTiming()
   const parts=lines()
   $('externalScript').value=parts.map((s,i)=>{
     const text=$('useReadings').checked
@@ -35,17 +37,18 @@ function refreshExternal(){
   const longer=duration>Number(current().seconds)+.05
   const next=[15,30,60].find(n=>n+.05>=duration)
   $('extend').hidden=!longer||!next
-  if(longer&&next)$('extend').textContent=next+'秒に変更して全文を使う'
+  if(longer&&next)$('extend').textContent=next+'秒まで余白を追加'
   $('trackStatus').textContent=track?
     (current().voice==='file'?'動画に使用：':'候補：')+track.name+
     (duration?'（'+duration.toFixed(1)+'秒）':'')+
-    (longer?' 動画より長いため、末尾が切れます。':'')+
+    (activeTrack()?' 動画 '+videoDuration().toFixed(2)+'秒（全音声を使用）':'')+
     (track.script!==current().script?' 台本が変更されています。内容を確認してください。':'')
     :'「ファイル」から音声を選んでください。'
 }
 $('extend').onclick=()=>{
   const next=[15,30,60].find(n=>n+.05>=chosen()?.seconds)
   if(!next)return
+  $('syncLength').value=current().syncLength='pad'
   $('seconds').value=String(next)
   $('seconds').oninput()
 }
@@ -248,7 +251,9 @@ function checkPicker(){
   if(!pendingPicker||document.hidden)return
   const input=pendingPicker
   setTimeout(()=>{
-    if(pendingPicker===input)receiveAudio(input)
+    if(pendingPicker!==input)return
+    if(input===$('sentenceFiles'))joinSentences()
+    else receiveAudio(input)
   },350)
 }
 window.addEventListener('focus',checkPicker)
@@ -263,3 +268,67 @@ $('retryAudio').onclick=()=>{
   }
   receiveAudio(input,true)
 }
+
+// All parts are decoded at 48 kHz by readTrack. Keep the original samples,
+// including leading and trailing silence, and align by sample offsets.
+async function joinSentences(){
+  const input=$('sentenceFiles'),status=$('joinStatus')
+  const files=Array.from(input.files).sort((a,b)=>a.name.localeCompare(b.name,'ja',{numeric:true}))
+  if(importing||recording||!files.length||handled.has(files[0]))return
+  pendingPicker=null
+  handled.add(files[0])
+  if(files.length!==lines().length){
+    status.textContent='字幕は'+lines().length+'行です。同じ数のファイルを選択してください。'
+    return
+  }
+  if(session().tracks.length>=4){
+    status.textContent='候補を1件外してから選択してください。'
+    return
+  }
+  stop()
+  importing=true
+  lockEditor(true)
+  let name=''
+  try{
+    const parts=[]
+    for(const file of files){
+      name=file.name
+      status.textContent='読み込み中… '+name
+      parts.push((await readTrack(file)).buffer)
+    }
+    name='連結'
+    const sampleRate=48000,gap=Math.round(.12*sampleRate)
+    const length=parts.reduce((sum,b)=>sum+b.length,0)+gap*(parts.length-1)
+    const numberOfChannels=Math.max(...parts.map(b=>b.numberOfChannels))
+    const buffer=new AudioBuffer({length,sampleRate,numberOfChannels})
+    const boundaries=[]
+    let offset=0
+    for(const part of parts){
+      boundaries.push(offset/sampleRate+(analyzeVoice(part)[0]?.from||0))
+      for(let c=0;c<numberOfChannels;c++){
+        buffer.copyToChannel(part.getChannelData(c%part.numberOfChannels),c,offset)
+      }
+      offset+=part.length+gap
+    }
+    const track={buffer,boundaries,seconds:buffer.duration,script:current().script,
+      name:'行別音声（'+parts.length+'行） '+files[0].name,credit:''}
+    session().tracks.push(track)
+    useTrack(track)
+    status.textContent='連結しました。'+files.map(f=>f.name).join(' → ')
+  }catch(error){
+    status.textContent=name+'：'+error.message
+  }finally{
+    importing=false
+    lockEditor(false)
+  }
+}
+$('sentenceFiles').onclick=e=>{
+  e.target.value=''
+  pendingPicker=e.target
+  $('joinStatus').textContent='選択待ちです。反応がない場合はもう一度選択してください。'
+}
+$('sentenceFiles').oncancel=()=>{
+  pendingPicker=null
+  $('joinStatus').textContent='ファイルが選択されませんでした。'
+}
+$('sentenceFiles').oninput=$('sentenceFiles').onchange=joinSentences

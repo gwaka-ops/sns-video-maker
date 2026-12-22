@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SNS動画メーカー</title>
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=audio2">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=sync1">
 <header><img src="icon.png" width="36" alt="">SNS動画メーカー <small id="saved" role="status"></small></header>
 <nav></nav>
 <main>
@@ -26,7 +26,7 @@
 <article>
 <label>動画ジャンル<select id="genre"><option>暮らし</option><option>美容</option><option>ガジェット</option><option>ファッション</option><option>食品</option><option>その他</option></select></label>
 <label>テーマ・商品名<input id="topic" placeholder="例：デスク周りの便利グッズ"></label>
-<div class="pair"><label>長さ<select id="seconds"><option value="15">15秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label>
+<div class="pair"><label><span id="lengthLabel">動画の長さ</span><select id="seconds"><option value="15">15秒</option><option value="30">30秒</option><option value="60">60秒</option></select></label>
 <label>背景<select id="design"></select></label></div>
 <label>紹介内容<textarea id="intro" placeholder="例：小物をまとめて収納。玄関にも置けるサイズ。"></textarea></label>
 <button class="primary" id="bundle">台本・音声・3つの投稿文を一括準備</button>
@@ -57,7 +57,7 @@
 <p>テーマを入力し、下の指示をChatGPTに貼り付けます。回答を確認して台本欄へ貼り付けてください。</p>
 <textarea id="prompt" readonly></textarea><button id="copyPrompt">指示をコピー</button></details>
 <label>台本・字幕<textarea id="script" rows="5"></textarea></label>
-<p>1行が1シーン。時間は均等配分、各行48文字以内。例文は編集できます。</p>
+<p>1行が1シーン。外部音声は行ごとに自動同期、各行48文字以内。例文は編集できます。</p>
 <details open><summary>字幕と演出</summary>
 <div class="pair">
 <label>動き<select id="motion"><option value="pop">ポップ</option><option value="slide">スライド</option><option value="still">なし</option></select></label>
@@ -66,7 +66,7 @@
 <label>文字色<select id="ink"><option value="#ffffff">白</option><option value="#ffe473">レモン</option><option value="#62ebc3">ミント</option><option value="#ffb5d0">ピンク</option></select></label>
 </div>
 <label>冒頭2秒の見出し<input id="hook" maxlength="22" placeholder="例：こんな悩み、ありませんか？"></label>
-<label>最後3秒の誘導文<input id="cta" maxlength="22" placeholder="例：詳細はプロフィールへ"></label>
+<label>最後の誘導文<input id="cta" maxlength="22" placeholder="例：詳細はプロフィールへ"></label>
 <p>空欄で非表示。見出し・誘導文は表示専用です。</p></details>
 <label>動画の音声<select id="voice">
 <option value="none">ナレーションなし</option>
@@ -96,8 +96,12 @@
 <div id="candidates"></div>
 <p id="trackStatus" role="status"></p>
 <button hidden id="extend">音声が収まる長さに変更</button>
+<details><summary>行ごとの音声を連結する</summary>
+<p>字幕1行につき1ファイルを用意し、01.mp3、02.mp3 のように番号を付けてまとめて選択。名前順に0.12秒の間を挟み、1候補として使用します。</p>
+<label>行別音声を選ぶ<input id="sentenceFiles" type="file" multiple accept=".mp3,.m4a,.wav,audio/*"></label>
+<p id="joinStatus" role="status"></p></details>
 <label>選択した声のクレジット<input id="externalCredit" maxlength="300" placeholder="規約で指定された表記を入力"></label>
-<p>投稿文の末尾に追加されます。選択した声で商用・広告利用やBGMとの合成が許可されるかご確認ください。字幕は均等配分です。ページの再読み込み後は音声を選び直してください。</p>
+<p>投稿文の末尾に追加されます。選択した声で商用・広告利用やBGMとの合成が許可されるかご確認ください。ページの再読み込み後は音声を選び直してください。</p>
 </details>
 <div id="tuning" hidden>
 <label>話速　<output id="rateText"></output><input id="rate" type="range" min="80" max="130" step="5"></label>
@@ -138,6 +142,20 @@
 <canvas width="720" height="1280"></canvas>
 <input aria-label="プレビュー位置" type="range" id="seek" value="0" max="1000">
 <p id="time"></p>
+<div id="syncControls" hidden>
+<p id="syncInfo"></p>
+<details><summary>字幕・画像の同期と動画の長さ</summary>
+<label>動画の長さ<select id="syncLength"><option value="auto">音声に合わせる</option><option value="pad">指定秒数まで余白を追加</option></select></label>
+<label>誘導文の表示<select id="outro"><option value="after">音声終了後に2秒以上</option><option value="overlay">音声の最後3秒に重ねる</option></select></label>
+<div id="timingEdit">
+<label>調整する字幕<select id="syncLine"></select></label>
+<div class="pair"><label>開始（秒）<input id="startSec" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label>表示画像<select id="syncImage"></select></label></div>
+<button id="applyStart">開始秒を適用</button>
+<button id="atPlayhead">バーの位置で開始</button>
+<p>音声認識は行いません。台本・読みの変更や再読み込みで調整はリセットされます。</p>
+<button id="resetSync">全行を自動に戻す</button></div>
+</details></div>
 <button id="play">▶ 再生</button> <button id="record" class="primary">動画を書き出す</button>
 <button hidden id="cancel">音声生成を中止</button><p id="message" role="status"></p>
 <p><a hidden id="wav" download="narration.wav">ナレーションを保存（WAV）</a></p><div id="result" hidden><video playsinline controls></video><br><a id="download">動画を保存</a> <button id="share">共有</button></div>
@@ -175,4 +193,4 @@
 <h2>記録一覧</h2><div id="history"></div>
 </section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js?v=audio2"></script><script src="studio.js"></script><script src="materials.js"></script><script src="reading.js"></script><script src="external.js?v=2"></script><script src="movie.js?v=audio2"></script></html>
+<script src="app.js?v=sync1"></script><script src="studio.js?v=sync1"></script><script src="materials.js?v=sync1"></script><script src="reading.js"></script><script src="external.js?v=sync1"></script><script src="timeline.js?v=sync1"></script><script src="movie.js?v=sync1"></script></html>

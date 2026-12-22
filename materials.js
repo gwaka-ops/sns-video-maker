@@ -226,7 +226,7 @@ $('bundle').onclick=()=>{
   const sentences=intro.split(/[。！？!?\n]+/).map(s=>s.trim()).filter(Boolean)
   if(!sentences.length)return notify('紹介内容を入力してください')
   const script=[name+'をご紹介',...sentences]
-  if(p.cta)script.push(p.cta)
+  if(p.cta&&(p.voice!=='file'||p.outro==='overlay'))script.push(p.cta)
   const length=s=>Array.from(s).length
   if(script.some(s=>length(s)>48))return notify('商品名や紹介文を短くし、句点で分けてください')
   const external=p.voice==='file'

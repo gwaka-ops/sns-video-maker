@@ -21,6 +21,8 @@ function changePhotos(photos){
   stop()
   resetMovie()
   products.set(current(),photos)
+  for(const track of session()?.tracks||[])if(track.timing)track.timing.images=[]
+  refreshTiming()
   saveMaterials(photos)
   thumbnails()
   studioInfo()
@@ -30,7 +32,7 @@ function changePhotos(photos){
 $('clearPhotos').onclick=()=>changePhotos([])
 $('seek').oninput=()=>{
   stop()
-  draw($('seek').value*current().seconds/1000)
+  draw($('seek').value*videoDuration()/1000)
 }
 
 function productFrame(p,f){
@@ -51,7 +53,7 @@ function productFrame(p,f){
   ctx.restore()
 }
 
-function captions(p,text,t,elapsed){
+function captions(p,text,t,elapsed,plan){
   ctx.save()
   const size=Number(p.size)
   const chars=Array.from(text).slice(0,48)
@@ -79,12 +81,12 @@ function captions(p,text,t,elapsed){
     ctx.fillText(line,0,top,548)
   }
   ctx.restore()
-  const intro=t<2 && p.hook
-  const banner=intro||(p.seconds-t<=3 && p.cta)
+  const intro=t<2 && (!p.cta||t<plan.ctaStart) && p.hook
+  const banner=intro||(t>=plan.ctaStart && p.cta)
   if(!banner)return
   ctx.save()
   ctx.translate(345,p.place==='top'?984:201)
-  const age=intro?t:t-p.seconds+3
+  const age=intro?t:t-plan.ctaStart
   const scale=1+.065*Math.sin(Math.min(1,age/.45)*Math.PI)
   ctx.scale(scale,scale)
   ctx.shadowBlur=0
@@ -114,7 +116,7 @@ function postDraft(p,platform){
   const lead={
     'TikTok':name+'、どんな使い方ができる？',
     'Instagram Reels':'【'+p.genre+'】'+name+'をご紹介',
-    'YouTube Shorts':p.seconds+'秒で紹介｜'+name
+    'YouTube Shorts':Math.ceil(videoDuration(p))+'秒で紹介｜'+name
   }[platform]
   const body=[lead,...lines().slice(0,2),p.cta].filter(Boolean)
   const caption=[...new Set(body)].join('\n')
@@ -172,8 +174,7 @@ function mix(ac,voiceBuffer,duration,dest,solo=false){
   if(voiceBuffer)add(voiceBuffer,p.speechVol)
   if(!solo&&p.music!=='off')add(score(ac,p.music,duration),p.musicVol)
   return {
-    start(){
-      const now=ac.currentTime
+    start(now=ac.currentTime){
       tracks.forEach(track=>track.start(now))
     },
     stop(){tracks.forEach(track=>track.stop())}

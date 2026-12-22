@@ -37,8 +37,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as directory:
     subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','sine=duration=15',str(sound)],check=True)
     seconds=int(os.getenv('SECONDS_TEST','15'))
     page.select_option('#seconds',str(seconds))
+    expected=seconds
     if seconds==15:
         page.set_input_files('#audio',sound)
+        page.wait_for_selector("#syncControls")
+        expected=seconds+2
     page.click('#record')
     page.wait_for_selector('#download',timeout=(seconds+15)*1000)
     with page.expect_download() as download:
@@ -52,7 +55,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as directory:
     stamps=subprocess.check_output(['ffprobe','-v','error','-select_streams','v','-show_entries','packet=pts_time','-of','csv=p=0',movie])
     length=max(map(float,stamps.splitlines()))
     print("Last frame",length,flush=True)
-    assert abs(length-seconds)<1
+    assert abs(length-expected)<1
     assert not errors,errors
     print(download.value.suggested_filename,length,'OK')
     browser.close()
