@@ -98,3 +98,15 @@ details{border-block:1px solid var(--line);padding:12px 0;margin:14px 0}
 #syncControls details{text-align:left}
 #syncControls .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 #joinStatus{overflow-wrap:anywhere}
+#editor fieldset{border:0;padding:0;min-width:0;margin:0}
+#editor article{margin-bottom:16px}
+#editor h2{margin-top:0}
+#editor button{margin:4px 0}
+#editor .pair{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:10px}
+#cutList>div{border-top:1px solid var(--line);padding:14px 0}
+#cutList button{padding:9px 12px}
+#editor p,#cutList{overflow-wrap:anywhere;white-space:pre-line}
+#cutCanvas,#cutOutput{display:block;margin:12px auto;width:min(100%,280px);border-radius:14px;background:black}
+#cutStop{position:sticky;bottom:110px;background:#903337}
+#cutStatus,#cutTime{color:var(--mint)}
+#cutList summary{overflow-wrap:anywhere}

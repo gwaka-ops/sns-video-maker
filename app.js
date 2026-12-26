@@ -56,8 +56,10 @@ function show(i){
   if(importing)return notify('ファイルの読み込み中です')
   if(recording) return notify('書き出し中です')
   stop()
+  $('editor').hidden=i!==4
+  if(i!==4)$('cutOutput').pause()
   tabs.forEach((b,j)=>{
-    b.classList.toggle('active',i===j)
+    b.classList.toggle('active',(i===4?1:i)===j)
     document.querySelectorAll('section')[j].hidden=i!==j
   })
   if(i===0) home()
