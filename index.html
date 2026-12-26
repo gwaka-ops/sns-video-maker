@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SNS動画メーカー</title>
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=sync1">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=cut1">
 <header><img src="icon.png" width="36" alt="">SNS動画メーカー <small id="saved" role="status"></small></header>
 <nav></nav>
 <main>
@@ -16,12 +16,12 @@
 </article>
 <div class="stats"></div>
 <h2>動画をつくる</h2>
-<div class="themes"></div>
+<button class="primary" id="aiHome">AI動画編集モード　動画をつなぐ →</button><div class="themes"></div>
 <h2>最近の動画</h2><div id="recent"></div>
 <p>Safariの共有メニューから「ホーム画面に追加」で起動できます。入力内容はこのブラウザ内に保存されます。サイトデータの削除で消えるため、大切な内容は別途控えてください。</p>
 </section>
 <section hidden>
-<h1>動画制作</h1>
+<h1>動画制作</h1><button id="aiOpen">AI動画編集モード →</button>
 <div class="grid">
 <article>
 <label>動画ジャンル<select id="genre"><option>暮らし</option><option>美容</option><option>ガジェット</option><option>ファッション</option><option>食品</option><option>その他</option></select></label>
@@ -192,5 +192,46 @@
 <button class="primary">実績を追加</button></form></article>
 <h2>記録一覧</h2><div id="history"></div>
 </section>
+<section id="editor" hidden>
+<h1>AI動画編集モード</h1>
+<p>生成済みの動画と商品映像を端末内で編集します。素材・編集内容は再読み込みで消えます。</p>
+<fieldset id="cutFields">
+<article>
+<h2>1　動画を並べる</h2>
+<label>動画を追加（MP4・MOV）<input id="cutFiles" type="file" multiple accept=".mp4,.mov,video/mp4,video/quicktime"></label>
+<p>広告利用・編集が許可された素材を選んでください。横長動画は左右を中央で切り抜きます。</p>
+<p id="cutImport" role="status"></p>
+<div id="cutList"></div>
+<p>字幕は1行1場面。音声の間と読みの長さから時刻を推定します。文字起こしは行いません。</p>
+</article>
+<article>
+<h2>2　演出と商品情報</h2>
+<label>テンプレート<select id="cutStyle"><option value="boss">赤ちゃん社長のイチオシ</option><option value="plain">シンプル</option></select></label>
+<label>商品名<input id="cutProduct" maxlength="24"></label>
+<div class="pair"><label>価格<input id="cutPrice" maxlength="14" placeholder="1,980円"></label><label>購入先<input id="cutShop" maxlength="24" placeholder="プロフィールへ"></label></div>
+<label>切り替え<select id="cutTransition"><option value="flash">光のフェード</option><option value="dark">黒フェード</option><option value="off">なし</option></select></label>
+<label><input type="checkbox" id="cutPop" checked> 切り替え時にポン音</label>
+<label>BGM<select id="cutMusic"><option value="sun">朝のステップ</option><option value="night">夜のカフェ</option><option value="off">なし</option></select></label>
+<label>BGM音量 <output id="cutLevel">20%</output><input type="range" id="cutVolume" value="20"></label>
+<label><input type="checkbox" checked id="cutDuck"> 発話中はBGMを自動で下げる</label>
+<p>声以外の大きな音にも反応します。全編に「PR」「AI生成映像を含む」を表示します。</p>
+</article>
+<article>
+<h2>3　確認・保存</h2>
+<label>縦型 9:16<select id="cutSize"><option value="720">720 × 1280　軽量</option><option value="1080">1080 × 1920　高画質</option></select></label>
+<canvas id="cutCanvas" width="720" height="1280"></canvas>
+<input type="range" id="cutSeek" aria-label="編集動画の位置" min="0" max="0" step="0.01" value="0">
+<p id="cutTime"></p>
+<button id="cutPlay">▶ 再生</button> <button class="primary" id="cutSave">書き出す</button>
+</article>
+</fieldset>
+<button id="cutStop" hidden>停止</button>
+<p id="cutStatus" role="status"></p>
+<div id="cutResult" hidden><video id="cutOutput" playsinline controls></video>
+<button id="cutShare" class="primary">共有・写真に保存</button> <a id="cutDownload" download>保存</a>
+<p>共有から「ビデオを保存」を選択。表示されない場合はファイルに保存してください。WebMは写真に保存できない場合があります。</p></div>
+<p>書き出し中は画面を開いたままにしてください。録画に失敗したら720pを試すか、iMovieで素材を連結してください。</p>
+<button id="cutBack">通常の動画制作へ</button>
+</section>
 </main><div id="toast" role="status" hidden></div>
-<script src="app.js?v=sync1"></script><script src="studio.js?v=sync1"></script><script src="materials.js?v=sync1"></script><script src="reading.js"></script><script src="external.js?v=sync1"></script><script src="timeline.js?v=sync1"></script><script src="movie.js?v=sync1"></script></html>
+<script src="app.js?v=cut1"></script><script src="studio.js?v=sync1"></script><script src="materials.js?v=sync1"></script><script src="reading.js"></script><script src="external.js?v=sync1"></script><script src="timeline.js?v=sync1"></script><script src="movie.js?v=sync1"></script><script src="editor.js"></script></html>
